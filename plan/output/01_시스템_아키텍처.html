@@ -80,8 +80,8 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>ADR-001</td><td>시스템 구조</td><td>프론트엔드/백엔드 분리<br>Next.js + FastAPI</td><td>핵심 처리(STT·LLM 연동, PDF·문서 처리)는 Python 생태계가 풍부. 웹 UI는 React 기반 Next.js로 분리해 화면과 API 역할을 명확히 함</td><td>Next.js+NestJS(Python 빠짐), Next.js 단독(백엔드 분리·DDD 약함)</td></tr>
 <tr><td>ADR-002</td><td>소프트웨어 아키텍처</td><td>DDD + 계층형(Port/Adapter)</td><td>외부 서비스 교체·테스트 용이, 도메인 규칙(근거 검증·이월) 분리</td><td>단순 MVC</td></tr>
 <tr><td>ADR-003</td><td>STT</td><td>OpenAI <code>gpt-4o-transcribe</code></td><td>한국어+영어 IT 용어 혼용 발화에 유리, SDK 단순, 분당 약 $0.006</td><td>리턴제로 VITO, 네이버 CLOVA Speech(2단계 어댑터 후보)</td></tr>
-<tr><td>ADR-004</td><td>LLM</td><td>Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td><td>구조화 출력(JSON 스키마 강제), Citations 비교 실험 가능, 일지 1건 약 $0.03. STT와 다른 업체 → Port/Adapter 실사례</td><td>OpenAI GPT 통일(설정 단순)</td></tr>
-<tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations는 비교 실험</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음<br><b>한계:</b> 서버 검증은 "인용 문장이 원문에 있는가"만 확인하고, "항목 내용이 그 인용에서 나왔는가"는 확인하지 않음(원문에 있는 문장을 인용하고 내용은 다르게 써도 '검증됨'). 유사도 기준 90은 검증 전 초기값 → 12/21 실제 녹음 점수로 확인, 이후 실사용 데이터로 조정</td><td>Claude Citations 단독</td></tr>
+<tr><td>ADR-004</td><td>LLM</td><td>Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td><td>구조화 출력(JSON 스키마 강제), Citations 비교 실험 가능(2단계로 미룸), 일지 1건 약 $0.03. STT와 다른 업체 → Port/Adapter 실사례</td><td>OpenAI GPT 통일(설정 단순)</td></tr>
+<tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations 비교 실험은 2단계</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음<br><b>한계:</b> 서버 검증은 "인용 문장이 원문에 있는가"만 확인하고, "항목 내용이 그 인용에서 나왔는가"는 확인하지 않음(원문에 있는 문장을 인용하고 내용은 다르게 써도 '검증됨'). 유사도 기준 90은 검증 전 초기값 → 12/21 실제 녹음 점수로 확인, 이후 실사용 데이터로 조정<br><b>미룸:</b> Citations 비교는 2단계로 미룸(일정 우선, 결정을 바꿀 가능성 낮음, 분류 포트가 있어 어댑터만 추가하면 됨). Citations도 인용이 원문에 있다는 것만 보장하므로 위 한계는 그대로</td><td>Claude Citations 단독</td></tr>
 <tr><td>ADR-006</td><td>DB</td><td>SQLite + SQLAlchemy 2.0 + Alembic</td><td>설치 부담 없음, 일정 적합. 검색·이월 쿼리는 SQL 직접 작성(SQL 이해 증명)</td><td>PostgreSQL + Docker</td></tr>
 <tr><td>ADR-007</td><td>PDF 출력</td><td>Jinja2 HTML 템플릿 → Playwright(Chromium) PDF</td><td>Windows에서 설치 간단, 한글 폰트·CSS 레이아웃 자유</td><td>WeasyPrint(Windows GTK 의존성), ReportLab(좌표 기반 레이아웃 수고)</td></tr>
 <tr><td>ADR-008</td><td>인증</td><td>MVP는 단일 사용자, 로그인 없음</td><td>일정 집중. 단, 도메인 모델에 <code>user_id</code>를 두어 다중 사용자 확장 대비</td><td>JWT 로그인</td></tr>
@@ -173,7 +173,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
   <text x="890" y="258" font-size="12" text-anchor="middle">claude-opus-5-5</text>
   <text x="890" y="276" font-size="11" text-anchor="middle" fill="#5b636e">입력: 전사본 · 양식 스키마</text>
   <text x="890" y="292" font-size="11" text-anchor="middle" fill="#5b636e">출력: 항목 JSON + 근거</text>
-  <text x="890" y="308" font-size="11" text-anchor="middle" fill="#5b636e">(실험: Citations)</text>
+  <text x="890" y="308" font-size="11" text-anchor="middle" fill="#5b636e">(2단계 실험: Citations)</text>
   <path d="M735,280 L760,280 L760,120 L788,120" fill="none" stroke="#7a4b8c" marker-end="url(#ar)"/>
   <path d="M735,295 L770,295 L770,268 L788,268" fill="none" stroke="#7a4b8c" marker-end="url(#ar)"/>
   <text x="772" y="200" font-size="11" fill="#7a4b8c" transform="rotate(-90 772 200)" text-anchor="middle">HTTPS</text>
@@ -310,7 +310,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>인프라 통합</td><td>SQLite 저장소, 검색 SQL(FTS5), 이월 SQL, PDF 생성</td><td>임시 DB 파일, 생성된 PDF 텍스트 확인</td></tr>
 <tr><td>API</td><td>엔드포인트 정상·오류 응답</td><td>FastAPI TestClient(httpx)</td></tr>
 <tr><td>실제 외부 API</td><td>OpenAI·Claude 어댑터</td><td><code>@pytest.mark.live</code> — 수동 실행만, CI 제외</td></tr>
-<tr><td>평가(실험)</td><td>STT 정확도(CER), 분류 정확도, 근거 일치율, Citations 비교</td><td>녹음 샘플 5개 + 정답 라벨 → 스크립트로 측정, 리포트 저장</td></tr>
+<tr><td>평가(실험)</td><td>STT 정확도(CER), 분류 정확도, 근거 일치율 (Citations 비교는 2단계)</td><td>녹음 샘플 5개 + 정답 라벨 → 스크립트로 측정, 리포트 저장</td></tr>
 </table>
 <p><b>로그:</b> structlog JSON 한 줄 로그(<code>logs/app.jsonl</code>). 필드: <code>ts, level, event, request_id, journal_id, duration_ms, error_code</code>. 오류 재현 절차는 <code>docs/troubleshooting.md</code>에 사례별로 기록.</p>
 <p><b>CI</b> <span class="tag t-opt">선택</span>: push·PR마다 <code>ruff check</code> → <code>lint-imports</code>(DDD 계층 규칙) → <code>pytest -m "not live"</code>. 프론트엔드는 <code>tsc --noEmit</code>, <code>npm run lint</code>. 배포 자동화는 범위 밖.</p>
@@ -323,6 +323,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>스트레치(29일 전 여유 시)</td><td>PDF 양식 업로드 → 항목 자동 추출 → 양식 JSON 초안</td><td>template 컨텍스트에 <code>PdfTextExtractor</code>(pdfplumber) 포트·어댑터, <code>TemplateDrafter</code>(LLM) 추가. 기존 일지 흐름 변경 없음</td></tr>
 <tr><td>2단계</td><td>복지기관 양식, 다중 사용자</td><td>인증 추가(<code>user_id</code> 이미 존재), PostgreSQL 전환, 클라우드 배포(HTTPS → 모바일 녹음), 한국어 특화 STT 어댑터(리턴제로·CLOVA) 또는 로컬 STT</td></tr>
 <tr><td>2단계</td><td>시니어 발화 대응</td><td>STT 어댑터별 고령자 발화 CER 비교 실험, 용어 사전 기관별 관리</td></tr>
+<tr><td>2단계</td><td>Citations 비교 실험 (ADR-005)</td><td>분류 포트에 <code>ClaudeCitationsClassifier</code> 어댑터만 추가. 도메인·근거 검증 변경 없음</td></tr>
 <tr><td>3단계</td><td>감정 태깅·통계·리포트·활동 추천</td><td>새 컨텍스트 <code>insight</code> 추가. 일지 마감 도메인 이벤트(<code>JournalClosed</code>)를 구독해 분석 → 기존 코드 수정 최소화</td></tr>
 </table>
 </section>

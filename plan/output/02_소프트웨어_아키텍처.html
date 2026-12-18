@@ -198,7 +198,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <table>
 <tr><th>Port (domain)</th><th>MVP Adapter</th><th>테스트 Adapter</th><th>향후 Adapter</th></tr>
 <tr><td><code>SpeechToText</code></td><td>OpenAITranscriber (<code>gpt-4o-transcribe</code>)</td><td>FakeTranscriber (fixture 텍스트 반환)</td><td>ReturnZeroTranscriber, ClovaTranscriber, LocalWhisperTranscriber</td></tr>
-<tr><td><code>JournalClassifier</code></td><td>ClaudeClassifier (<code>claude-opus-5-5</code>, 구조화 출력)</td><td>FakeClassifier (정해진 항목 반환)</td><td>ClaudeCitationsClassifier <span class="tag t-opt">실험</span>, OpenAIClassifier</td></tr>
+<tr><td><code>JournalClassifier</code></td><td>ClaudeClassifier (<code>claude-opus-5-5</code>, 구조화 출력)</td><td>FakeClassifier (정해진 항목 반환)</td><td>ClaudeCitationsClassifier <span class="tag t-opt">2단계 실험</span>, OpenAIClassifier</td></tr>
 <tr><td><code>AudioStorage</code></td><td>LocalAudioStorage (<code>data/audio</code>)</td><td>InMemoryAudioStorage</td><td>S3 등 객체 저장소</td></tr>
 <tr><td><code>PdfRenderer</code></td><td>PlaywrightPdfRenderer</td><td>HtmlOnlyRenderer (PDF 대신 HTML 반환)</td><td>—</td></tr>
 <tr><td><code>JournalRepository</code> 외 저장소</td><td>SqlAlchemy…Repository (SQLite)</td><td>임시 SQLite 파일</td><td>PostgreSQL</td></tr>
@@ -312,7 +312,8 @@ class DraftJournalFromRecording:
 <tr><td>4. 불일치</td><td>그 외</td><td>NOT_FOUND → 일지에 포함하되 '근거 없음' 경고 (저장 시 확인 창)</td></tr>
 </table>
 <p class="muted">임계값 90은 초기값입니다. 12/21에 실제 녹음의 유사 일치 점수를 확인해 유지 또는 조정하고, 이후 실사용 데이터로 다시 조정합니다(샘플 5개 실험 리포트는 선택).<br>한계(ADR-005): 이 검증은 인용 문장이 원문에 있는지만 확인하며, 항목 내용이 그 인용에서 나왔는지는 확인하지 않습니다.</p>
-<h3>8.3 Citations 비교 실험 <span class="tag t-opt">선택</span></h3>
+<h3>8.3 Citations 비교 실험 <span class="tag t-opt">2단계</span></h3>
+<p class="muted">Citations 비교는 2단계로 미룸(일정 우선, 결정을 바꿀 가능성 낮음, 분류 포트가 있어 어댑터만 추가하면 됨). 아래는 2단계에서 할 실험 설계입니다.</p>
 <table>
 <tr><th></th><th>A. 구조화 출력 + 서버 검증 (MVP)</th><th>B. Claude Citations</th></tr>
 <tr><td>요청</td><td>전사본 텍스트 + JSON 스키마</td><td>전사본을 문서 블록(citations 활성)으로 전달, 섹션별로 정리하라고 지시</td></tr>
@@ -415,7 +416,7 @@ class DraftJournalFromRecording:
 │   │   │   │   └── dto.py
 │   │   │   ├── <span class="d">infrastructure/</span>
 │   │   │   │   ├── claude_classifier.py
-│   │   │   │   ├── claude_citations_classifier.py <span class="c"># (실험)</span>
+│   │   │   │   ├── claude_citations_classifier.py <span class="c"># (2단계 실험)</span>
 │   │   │   │   ├── fake_classifier.py
 │   │   │   │   ├── <span class="d">prompts/</span>classify.v1.md
 │   │   │   │   ├── sqlalchemy_repository.py
