@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음성 업무일지 — 시스템 아키텍처</title>
+<style>
+:root{--bg:#f6f6f3;--paper:#fff;--ink:#1f2328;--muted:#5b636e;--line:#d9dce1;--accent:#2f5d8a;--accent-soft:#e9f0f7;--ext:#7a4b8c;--ext-soft:#f3ecf6;--store:#3d7a57;--store-soft:#eaf4ee;--warn:#9a5a00;--warn-soft:#fbf1e2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.65;font-size:15px}
+main{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+header.doc{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:28px}
+header.doc h1{margin:0 0 6px;font-size:28px}
+header.doc p{margin:0;color:var(--muted)}
+nav.toc{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px 20px;margin-bottom:32px}
+nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+nav.toc a{color:var(--accent);text-decoration:none}
+section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:24px 28px;margin-bottom:24px}
+h2{margin:0 0 14px;font-size:20px;border-left:4px solid var(--accent);padding-left:10px}
+h3{font-size:16px;margin:22px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f5;font-weight:600;white-space:nowrap}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;background:#f1f3f5;padding:1px 5px;border-radius:4px}
+pre{background:#1f2328;color:#e6e6e6;padding:14px 16px;border-radius:6px;overflow:auto;font-size:13px;line-height:1.5}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;margin-right:4px;white-space:nowrap}
+.t-mvp{background:var(--accent-soft);color:var(--accent)}
+.t-opt{background:var(--warn-soft);color:var(--warn)}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:10px 14px;border-radius:4px;margin:12px 0}
+.muted{color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
+</style>
+</head>
+<body>
+<main>
+<header class="doc">
+  <h1>음성 업무일지 — 시스템 아키텍처</h1>
+  <p>말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 정해진 업무일지 양식에 자동으로 채워주는 도구 · 문서 버전 v0.1 · 2026-12-18 · 마감 2026-12-29</p>
+</header>
+
+<nav class="toc"><ol>
+  <li><a href="#goal">목표와 범위</a></li>
+  <li><a href="#decisions">확정된 기술 결정</a></li>
+  <li><a href="#overview">시스템 구성도</a></li>
+  <li><a href="#flow">핵심 처리 흐름</a></li>
+  <li><a href="#state">상태 전이 (일지·녹음)</a></li>
+  <li><a href="#stack">기술 스택</a></li>
+  <li><a href="#runtime">실행·배포 구조</a></li>
+  <li><a href="#nfr">비기능 요구사항</a></li>
+  <li><a href="#quality">테스트·로그·CI</a></li>
+  <li><a href="#future">확장 계획과 아키텍처 영향</a></li>
+  <li><a href="#open">확정된 사항</a></li>
+</ol></nav>
+
+<section id="goal">
+<h2>1. 목표와 범위</h2>
+<p><b>핵심 흐름:</b> 녹음 → STT로 텍스트 변환 → LLM이 양식 항목별로 분류해 자동 입력 → (같은 화면에서 바로 표시·자동 저장) → 저녁에 한 번 마감 → PDF 출력</p>
+<p class="muted"><b>UX 원칙:</b> 내부는 녹음 → 받아 적기(STT) → 분류 순서로 처리하지만, 사용자에게는 <b>말하면 바로 칸이 채워지는 것처럼</b> 보이게 한다. 화면 이동·저장 버튼·기술 용어(전사·분류)를 사용자 앞에서 없앤다.</p>
+<table>
+<tr><th>구분</th><th>내용</th></tr>
+<tr><td>1차 사용자</td><td>본인(개발자). 매일 업무일지 4칸(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)을 작성</td></tr>
+<tr><td>확장 대상</td><td>복지기관 강사·복지사, 시니어 돌봄 현장 (2단계 이후)</td></tr>
+<tr><td>MVP 범위</td><td>
+① 음성 녹음(칸 선택 또는 자유, 하루 여러 번)과 STT 변환 ② LLM 4칸 자동 분류(근거 문장 표시, 근거 없는 항목은 경고) ③ 한 화면 기록(녹음한 자리에서 항목이 채워지고 바로 수정, 자동 저장, 저녁에 한 번 마감) ④ DB 저장, 목록·검색·필터 ⑤ PDF 출력 ⑥ 직전 마감 일지의 '내일 할 일' → '오늘 할 일', '진행 중' → '진행 중' 자동 이월(완료 처리 시 중단) ⑦ 테스트·구조화 로그 <span class="tag t-opt">CI는 선택</span></td></tr>
+<tr><td>설계 원칙</td><td>
+· 양식은 코드에 고정하지 않고 <b>데이터(JSON)</b>로 정의<br>
+· 외부 서비스(STT·LLM·PDF)는 <b>Port/Adapter</b>로 감싸 교체 가능하게<br>
+· "말하지 않은 내용은 넣지 않는다"는 규칙을 프롬프트만이 아니라 <b>서버 검증 코드</b>로 보장<br>
+· LLM이 할 일(분류)과 코드가 할 일(이월·검증·저장)을 분리<br>
+· 결정은 ADR로, 실험은 리포트로 저장소에 남김</td></tr>
+<tr><td>범위 밖 (MVP)</td><td>로그인/다중 사용자, 클라우드 배포, 실시간 자막(말하는 동안 글이 흐르는 스트리밍 STT — 2단계), 모바일 앱, 감정 분석</td></tr>
+</table>
+</section>
+
+<section id="decisions">
+<h2>2. 확정된 기술 결정 (ADR 후보)</h2>
+<table>
+<tr><th>#</th><th>결정</th><th>선택</th><th>주요 이유</th><th>검토한 대안</th></tr>
+<tr><td>ADR-001</td><td>시스템 구조</td><td>프론트엔드/백엔드 분리<br>Next.js + FastAPI</td><td>핵심 처리(STT·LLM 연동, PDF·문서 처리)는 Python 생태계가 풍부. 웹 UI는 React 기반 Next.js로 분리해 화면과 API 역할을 명확히 함</td><td>Next.js+NestJS(Python 빠짐), Next.js 단독(백엔드 분리·DDD 약함)</td></tr>
+<tr><td>ADR-002</td><td>소프트웨어 아키텍처</td><td>DDD + 계층형(Port/Adapter)</td><td>외부 서비스 교체·테스트 용이, 도메인 규칙(근거 검증·이월) 분리</td><td>단순 MVC</td></tr>
+<tr><td>ADR-003</td><td>STT</td><td>OpenAI <code>gpt-4o-transcribe</code></td><td>한국어+영어 IT 용어 혼용 발화에 유리, SDK 단순, 분당 약 $0.006</td><td>리턴제로 VITO, 네이버 CLOVA Speech(2단계 어댑터 후보)</td></tr>
+<tr><td>ADR-004</td><td>LLM</td><td>Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td><td>구조화 출력(JSON 스키마 강제), Citations 비교 실험 가능, 일지 1건 약 $0.03. STT와 다른 업체 → Port/Adapter 실사례</td><td>OpenAI GPT 통일(설정 단순)</td></tr>
+<tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations는 비교 실험</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음</td><td>Claude Citations 단독</td></tr>
+<tr><td>ADR-006</td><td>DB</td><td>SQLite + SQLAlchemy 2.0 + Alembic</td><td>설치 부담 없음, 일정 적합. 검색·이월 쿼리는 SQL 직접 작성(SQL 이해 증명)</td><td>PostgreSQL + Docker</td></tr>
+<tr><td>ADR-007</td><td>PDF 출력</td><td>Jinja2 HTML 템플릿 → Playwright(Chromium) PDF</td><td>Windows에서 설치 간단, 한글 폰트·CSS 레이아웃 자유</td><td>WeasyPrint(Windows GTK 의존성), ReportLab(좌표 기반 레이아웃 수고)</td></tr>
+<tr><td>ADR-008</td><td>인증</td><td>MVP는 단일 사용자, 로그인 없음</td><td>일정 집중. 단, 도메인 모델에 <code>user_id</code>를 두어 다중 사용자 확장 대비</td><td>JWT 로그인</td></tr>
+<tr><td>ADR-009</td><td>비동기 처리</td><td>FastAPI BackgroundTasks + 상태 폴링</td><td>STT+LLM이 수~수십 초 → 요청을 붙잡지 않음. 큐 시스템은 과함</td><td>동기 처리, Celery/Redis</td></tr>
+<tr><td>ADR-010</td><td>CI</td><td>GitHub Actions 최소 구성 <span class="tag t-opt">선택</span></td><td>pytest·ruff·import-linter를 변경마다 자동 실행. 테스트가 꾸준히 돈다는 것을 저장소에서 확인 가능</td><td>CI 없음</td></tr>
+<tr><td>ADR-011</td><td>기록 UX</td><td>한 화면 기록 + 자동 저장 + 하루 한 번 마감</td><td>하루 3번 이상 녹음 → 매번 검토 화면 이동·저장은 번거로움. 녹음한 자리(고른 칸)에 항목이 채워지고, 맞으면 아무것도 안 눌러도 됨. 확인은 저녁 마감 때 한 번. 내부 처리 단계는 감추고 "듣고 있어요… → 정리하고 있어요…"로 표시</td><td>녹음마다 검토 화면으로 이동 후 저장(초기 설계)</td></tr>
+</table>
+</section>
+
+<section id="overview">
+<h2>3. 시스템 구성도</h2>
+<svg viewBox="0 0 1000 540" role="img" aria-label="시스템 구성도">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker>
+  </defs>
+  <!-- local pc boundary -->
+  <rect x="10" y="14" width="745" height="512" rx="10" fill="none" stroke="#8a929c" stroke-dasharray="6 5"/>
+  <text x="26" y="36" font-size="13" fill="#5b636e">로컬 PC (MVP 실행 환경)</text>
+
+  <!-- browser -->
+  <rect x="30" y="56" width="225" height="250" rx="8" fill="#e9f0f7" stroke="#2f5d8a"/>
+  <text x="142" y="80" font-size="15" font-weight="700" text-anchor="middle" fill="#2f5d8a">웹 브라우저</text>
+  <text x="142" y="98" font-size="12" text-anchor="middle" fill="#5b636e">Next.js (React · TypeScript)</text>
+  <text x="142" y="114" font-size="12" text-anchor="middle" fill="#5b636e">localhost:3000</text>
+  <rect x="46" y="128" width="193" height="38" rx="5" fill="#fff" stroke="#9db4cc"/>
+  <text x="142" y="152" font-size="13" text-anchor="middle">녹음 (MediaRecorder · webm)</text>
+  <rect x="46" y="174" width="193" height="38" rx="5" fill="#fff" stroke="#9db4cc"/>
+  <text x="142" y="198" font-size="13" text-anchor="middle">오늘: 4칸 채움·수정 / 근거</text>
+  <rect x="46" y="220" width="193" height="38" rx="5" fill="#fff" stroke="#9db4cc"/>
+  <text x="142" y="244" font-size="13" text-anchor="middle">목록·검색·필터 / PDF 받기</text>
+  <text x="142" y="288" font-size="12" text-anchor="middle" fill="#5b636e">API 키 없음 (백엔드만 보유)</text>
+
+  <!-- backend -->
+  <rect x="295" y="56" width="440" height="270" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="515" y="80" font-size="15" font-weight="700" text-anchor="middle">백엔드 API — FastAPI (Python 3.12)</text>
+  <text x="515" y="98" font-size="12" text-anchor="middle" fill="#5b636e">localhost:8000 · OpenAPI 문서 /docs</text>
+  <rect x="312" y="110" width="406" height="42" rx="5" fill="#f1f3f5" stroke="#c4c9cf"/>
+  <text x="325" y="129" font-size="13" font-weight="600">Presentation</text>
+  <text x="325" y="145" font-size="12" fill="#5b636e">Router · Pydantic 스키마 · 오류 응답 · request_id 미들웨어</text>
+  <rect x="312" y="158" width="406" height="42" rx="5" fill="#f1f3f5" stroke="#c4c9cf"/>
+  <text x="325" y="177" font-size="13" font-weight="600">Application</text>
+  <text x="325" y="193" font-size="12" fill="#5b636e">유스케이스 · BackgroundTasks(전사→분류→검증)</text>
+  <rect x="312" y="206" width="406" height="42" rx="5" fill="#e9f0f7" stroke="#2f5d8a"/>
+  <text x="325" y="225" font-size="13" font-weight="600" fill="#2f5d8a">Domain</text>
+  <text x="325" y="241" font-size="12" fill="#5b636e">Journal · FormTemplate · Recording · 근거 검증 · 이월 규칙</text>
+  <rect x="312" y="254" width="406" height="56" rx="5" fill="#f1f3f5" stroke="#c4c9cf"/>
+  <text x="325" y="273" font-size="13" font-weight="600">Infrastructure (Adapters)</text>
+  <text x="325" y="289" font-size="12" fill="#5b636e">OpenAITranscriber · ClaudeClassifier · SQLAlchemy 저장소</text>
+  <text x="325" y="304" font-size="12" fill="#5b636e">PlaywrightPdfRenderer · LocalFileStorage · Fake 어댑터(테스트)</text>
+
+  <!-- local resources -->
+  <rect x="295" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
+  <text x="345" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">SQLite</text>
+  <text x="345" y="426" font-size="11" text-anchor="middle" fill="#5b636e">worklog.db</text>
+  <text x="345" y="441" font-size="11" text-anchor="middle" fill="#5b636e">FTS5 검색</text>
+  <rect x="408" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
+  <text x="458" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">파일 저장소</text>
+  <text x="458" y="426" font-size="11" text-anchor="middle" fill="#5b636e">data/audio</text>
+  <text x="458" y="441" font-size="11" text-anchor="middle" fill="#5b636e">data/exports</text>
+  <rect x="521" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
+  <text x="571" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">Chromium</text>
+  <text x="571" y="426" font-size="11" text-anchor="middle" fill="#5b636e">Playwright</text>
+  <text x="571" y="441" font-size="11" text-anchor="middle" fill="#5b636e">HTML→PDF</text>
+  <rect x="634" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
+  <text x="684" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">로그</text>
+  <text x="684" y="426" font-size="11" text-anchor="middle" fill="#5b636e">logs/app.jsonl</text>
+  <text x="684" y="441" font-size="11" text-anchor="middle" fill="#5b636e">llm_calls 테이블</text>
+  <line x1="345" y1="326" x2="345" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
+  <line x1="458" y1="326" x2="458" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
+  <line x1="571" y1="326" x2="571" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
+  <line x1="684" y1="326" x2="684" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
+  <text x="515" y="490" font-size="12" text-anchor="middle" fill="#5b636e">.env (OPENAI_API_KEY · ANTHROPIC_API_KEY) — 백엔드 프로세스에서만 읽음</text>
+
+  <!-- browser -> backend -->
+  <line x1="255" y1="170" x2="293" y2="170" stroke="#1f2328" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <text x="274" y="340" font-size="11" text-anchor="middle" fill="#5b636e"></text>
+  <text x="140" y="334" font-size="12" text-anchor="middle" fill="#1f2328">REST/JSON · multipart 업로드</text>
+  <text x="140" y="350" font-size="12" text-anchor="middle" fill="#1f2328">상태 폴링 · PDF 다운로드</text>
+
+  <!-- external -->
+  <text x="890" y="40" font-size="13" fill="#5b636e" text-anchor="middle">외부 API (인터넷)</text>
+  <rect x="790" y="70" width="200" height="100" rx="8" fill="#f3ecf6" stroke="#7a4b8c"/>
+  <text x="890" y="98" font-size="14" font-weight="700" text-anchor="middle" fill="#7a4b8c">OpenAI STT</text>
+  <text x="890" y="118" font-size="12" text-anchor="middle">gpt-4o-transcribe</text>
+  <text x="890" y="136" font-size="11" text-anchor="middle" fill="#5b636e">입력: 오디오 · 용어 힌트</text>
+  <text x="890" y="152" font-size="11" text-anchor="middle" fill="#5b636e">출력: 전사 텍스트</text>
+  <rect x="790" y="210" width="200" height="116" rx="8" fill="#f3ecf6" stroke="#7a4b8c"/>
+  <text x="890" y="238" font-size="14" font-weight="700" text-anchor="middle" fill="#7a4b8c">Anthropic Claude</text>
+  <text x="890" y="258" font-size="12" text-anchor="middle">claude-opus-5-5</text>
+  <text x="890" y="276" font-size="11" text-anchor="middle" fill="#5b636e">입력: 전사본 · 양식 스키마</text>
+  <text x="890" y="292" font-size="11" text-anchor="middle" fill="#5b636e">출력: 항목 JSON + 근거</text>
+  <text x="890" y="308" font-size="11" text-anchor="middle" fill="#5b636e">(실험: Citations)</text>
+  <path d="M735,280 L760,280 L760,120 L788,120" fill="none" stroke="#7a4b8c" marker-end="url(#ar)"/>
+  <path d="M735,295 L770,295 L770,268 L788,268" fill="none" stroke="#7a4b8c" marker-end="url(#ar)"/>
+  <text x="772" y="200" font-size="11" fill="#7a4b8c" transform="rotate(-90 772 200)" text-anchor="middle">HTTPS</text>
+</svg>
+<p class="muted">외부로 나가는 데이터: 오디오(→OpenAI), 전사 텍스트와 양식 정의(→Anthropic). DB·오디오 원본·PDF는 로컬에만 저장됩니다.</p>
+</section>
+
+<section id="flow">
+<h2>4. 핵심 처리 흐름</h2>
+<h3>4.1 오늘 일지 작성 (메인 시나리오)</h3>
+<table>
+<tr><th>#</th><th>주체</th><th>처리</th><th>API / 산출</th></tr>
+<tr><td>1</td><td>웹</td><td>오늘 화면 진입 (기록·수정·마감을 모두 이 화면에서)</td><td><code>GET /api/journals/{오늘날짜}</code></td></tr>
+<tr><td>2</td><td>백엔드</td><td>오늘 일지가 없으면 생성(OPEN). 직전 마감 일지의 '내일 할 일'은 '오늘 할 일'로, '진행 중'은 '진행 중'으로 <b>이월 항목</b> 복사 — LLM이 아닌 SQL·도메인 규칙(양식의 <code>carry_over_from</code>). 이전 날 일지가 마감되지 않았으면 응답에 알림 포함</td><td>journals, journal_items(source=CARRIED_OVER)</td></tr>
+<tr><td>3</td><td>웹</td><td><b>칸 선택</b>(오늘 할 일·진행 중·오늘 한 일·내일 할 일) 또는 <b>자유</b> → 녹음 → 정지하면 <b>바로 자동 업로드</b>(다시 듣기는 선택). 하루에 여러 번(아침·저녁·수시) 가능</td><td><code>POST /api/journals/{date}/recordings</code> (multipart, <code>section</code> 선택)</td></tr>
+<tr><td>4</td><td>웹</td><td>업로드 직후 고른 칸에 <b>자리표시 카드</b>(반짝이는 빈 줄)와 "듣고 있어요…" 표시. 자유 녹음이면 보드 상단에 표시. 다음 녹음은 기다리지 않고 바로 가능</td><td>—</td></tr>
+<tr><td>5</td><td>백엔드</td><td>형식·크기 검증 후 파일 저장, 녹음 상태 UPLOADED, 백그라운드 작업 등록 후 즉시 202 응답</td><td>recordings, <code>data/audio/…webm</code></td></tr>
+<tr><td>6</td><td>백그라운드</td><td>TRANSCRIBING: STT 어댑터 호출(<code>gpt-4o-transcribe</code>, language=ko, 용어 힌트 = 양식의 <code>stt_terms</code> + 사용자 추가 용어) → 전사본 저장. 화면 문구 "정리하고 있어요…"로 전환</td><td>transcripts</td></tr>
+<tr><td>7</td><td>백그라운드</td><td>CLASSIFYING: 양식 JSON → 출력 JSON 스키마 변환, Claude 호출(구조화 출력). 칸을 지정한 녹음이면 section을 그 칸 하나로 제한. 각 항목은 <code>section · text · evidence(원문 인용)</code></td><td>llm_calls 로그</td></tr>
+<tr><td>8</td><td>백그라운드</td><td><b>근거 검증</b>: 인용문을 전사본과 대조(정규화 일치 → 유사 일치 → 불일치). 불일치 항목도 일지에 넣되 <b>'근거 없음' 경고</b>. 항목을 일지에 바로 저장 → 녹음 상태 DONE. 실패 시 FAILED + 오류 코드</td><td>journal_items, recordings.status</td></tr>
+<tr><td>9</td><td>웹</td><td>1초 간격 폴링으로 완료 감지 → 자리표시가 <b>항목으로 하나씩 바뀌는 애니메이션</b>. 실패면 그 자리에 "다시 시도" 버튼</td><td><code>GET /api/journals/{date}</code> (녹음별 상태 포함)</td></tr>
+<tr><td>10</td><td>웹</td><td>필요할 때만 수정: 항목 고치기·추가·삭제·칸 이동·'진행 중' [완료]. 바뀔 때마다 <b>자동 저장</b>(저장 버튼 없음). 항목을 누르면 받아 적은 말에서 근거 문장 하이라이트, 받아 적은 말 수정 후 다시 정리(선택)</td><td><code>PATCH /api/journals/{date}/items</code></td></tr>
+<tr><td>11</td><td>웹</td><td>저녁에 [오늘 일지 마감] 한 번. '근거 없음' 항목이 남아 있으면 이때 한 번 확인 창 → 마감(CLOSED). 마감 후에도 수정 가능</td><td><code>POST /api/journals/{date}/close</code></td></tr>
+<tr><td>12</td><td>웹/백엔드</td><td>PDF 요청 → HTML 템플릿 렌더 → Chromium으로 PDF 생성 → 다운로드</td><td><code>GET /api/journals/{date}/pdf</code></td></tr>
+</table>
+<h3>4.2 LLM 호출 상세</h3>
+<table>
+<tr><th>항목</th><th>설정</th></tr>
+<tr><td>모델</td><td><code>claude-opus-5-5</code> (설정값으로 교체 가능)</td></tr>
+<tr><td>출력 형식</td><td>구조화 출력 <code>output_config.format</code> — 양식에서 생성한 JSON 스키마</td></tr>
+<tr><td>사고·노력 수준</td><td>적응형 사고(기본, 끌 수 없음). <code>effort</code>는 설정값(기본 medium, 비용·속도 실험 대상)</td></tr>
+<tr><td>안전 처리</td><td><code>stop_reason</code> 확인(<code>refusal</code>·<code>max_tokens</code> 처리), 서버측 fallback 설정, SDK 기본 재시도(2회)</td></tr>
+<tr><td>프롬프트 규칙</td><td>말한 내용만 · 항목마다 원문 그대로 인용 · 추측 금지 · 한국어 명사형 간결체 · 섹션 설명은 양식 데이터(<code>llm_hint</code>)에서 주입</td></tr>
+<tr><td>기록</td><td>모델·프롬프트 버전·입출력 토큰·지연시간·stop_reason을 <code>llm_calls</code>에 저장 → 비용·품질 분석</td></tr>
+</table>
+</section>
+
+<section id="state">
+<h2>5. 상태 전이 (일지 · 녹음)</h2>
+<p>하루에 여러 번 녹음하므로 <b>처리 상태는 녹음마다</b> 두고, 일지는 <b>작성 중 / 마감</b> 두 상태만 둡니다. 한 녹음을 처리하는 동안에도 다음 녹음과 항목 수정이 가능합니다.</p>
+<svg viewBox="0 0 1000 330" role="img" aria-label="일지와 녹음 상태 전이도">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
+  <text x="20" y="24" font-size="13" font-weight="700" fill="#5b636e">일지 (Journal)</text>
+  <g font-size="14" text-anchor="middle">
+    <rect x="120" y="40" width="170" height="56" rx="28" fill="#e9f0f7" stroke="#2f5d8a"/><text x="205" y="66" font-weight="700">OPEN</text><text x="205" y="84" font-size="11" fill="#5b636e">작성 중 · 자동 저장</text>
+    <rect x="560" y="40" width="170" height="56" rx="28" fill="#eaf4ee" stroke="#3d7a57"/><text x="645" y="66" font-weight="700">CLOSED</text><text x="645" y="84" font-size="11" fill="#5b636e">마감 · 이월 원본 · PDF</text>
+  </g>
+  <g font-size="12" fill="#1f2328">
+    <line x1="290" y1="68" x2="558" y2="68" stroke="#1f2328" marker-end="url(#ar2)"/><text x="424" y="60" text-anchor="middle">[오늘 일지 마감] (근거 없음 남으면 확인 창)</text>
+    <text x="645" y="118" text-anchor="middle" fill="#5b636e">마감 후에도 수정·추가 녹음 가능 (CLOSED 유지)</text>
+  </g>
+  <text x="20" y="160" font-size="13" font-weight="700" fill="#5b636e">녹음 (Recording) — 화면 문구</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="20" y="200" width="150" height="56" rx="28" fill="#f1f3f5" stroke="#1f2328"/><text x="95" y="225" font-weight="700">UPLOADED</text><text x="95" y="243" font-size="11" fill="#5b636e">"듣고 있어요…"</text>
+    <rect x="230" y="200" width="160" height="56" rx="28" fill="#fbf1e2" stroke="#9a5a00"/><text x="310" y="225" font-weight="700">TRANSCRIBING</text><text x="310" y="243" font-size="11" fill="#5b636e">"듣고 있어요…"</text>
+    <rect x="450" y="200" width="160" height="56" rx="28" fill="#fbf1e2" stroke="#9a5a00"/><text x="530" y="225" font-weight="700">CLASSIFYING</text><text x="530" y="243" font-size="11" fill="#5b636e">"정리하고 있어요…"</text>
+    <rect x="670" y="200" width="140" height="56" rx="28" fill="#eaf4ee" stroke="#3d7a57"/><text x="740" y="225" font-weight="700">DONE</text><text x="740" y="243" font-size="11" fill="#5b636e">칸에 항목 등장</text>
+    <rect x="450" y="280" width="160" height="44" rx="22" fill="#fbeaea" stroke="#a33"/><text x="530" y="307" font-weight="700">FAILED</text>
+  </g>
+  <g font-size="12">
+    <line x1="170" y1="228" x2="228" y2="228" stroke="#1f2328" marker-end="url(#ar2)"/>
+    <line x1="390" y1="228" x2="448" y2="228" stroke="#1f2328" marker-end="url(#ar2)"/>
+    <line x1="610" y1="228" x2="668" y2="228" stroke="#1f2328" marker-end="url(#ar2)"/>
+    <path d="M330,256 C330,290 400,300 448,300" fill="none" stroke="#a33" marker-end="url(#ar2)"/>
+    <line x1="530" y1="256" x2="530" y2="278" stroke="#a33" marker-end="url(#ar2)"/>
+    <path d="M450,314 C300,322 270,300 270,258" fill="none" stroke="#1f2328" stroke-dasharray="4 3" marker-end="url(#ar2)"/><text x="40" y="300" fill="#1f2328">[다시 시도] → TRANSCRIBING</text><text x="40" y="316" fill="#5b636e">(원본 오디오 재사용)</text>
+    <path d="M740,200 C740,168 530,168 530,198" fill="none" stroke="#1f2328" stroke-dasharray="4 3" marker-end="url(#ar2)"/><text x="635" y="160" text-anchor="middle">받아 적은 말 수정 후 [다시 정리] → CLASSIFYING (선택)</text>
+  </g>
+</svg>
+<p class="muted">같은 날 추가 녹음의 새 AI 항목은 해당 칸의 기존 항목 뒤에 덧붙이고, 사용자가 수정한 항목은 건드리지 않습니다. 이월은 <b>직전에 마감한(CLOSED) 일지</b>를 기준으로 합니다. 전날 일지를 마감하지 않았으면 오늘 화면 상단에 "12/19 일지를 마감하지 않았어요 [마감하기]"를 띄우고, 그 자리에서 마감하면 이월 항목을 오늘 일지에 추가합니다(같은 원본은 한 번만 이월).</p>
+</section>
+
+<section id="stack">
+<h2>6. 기술 스택</h2>
+<table>
+<tr><th>영역</th><th>기술</th><th>용도</th></tr>
+<tr><td rowspan="5">프론트엔드</td><td>Next.js (App Router) · React · TypeScript</td><td>웹 UI</td></tr>
+<tr><td>MediaRecorder API</td><td>브라우저 녹음 (audio/webm;codecs=opus)</td></tr>
+<tr><td>openapi-typescript</td><td>백엔드 OpenAPI 스키마로 API 타입 자동 생성</td></tr>
+<tr><td>Tailwind CSS</td><td>스타일 (빠른 화면 구성)</td></tr>
+<tr><td>ESLint · TypeScript 타입체크</td><td>정적 검사</td></tr>
+<tr><td rowspan="9">백엔드</td><td>Python 3.12 · FastAPI · Uvicorn</td><td>REST API, OpenAPI 자동 문서</td></tr>
+<tr><td>Pydantic v2 · pydantic-settings</td><td>요청/응답 스키마, 설정</td></tr>
+<tr><td>SQLAlchemy 2.0 · Alembic</td><td>DB 접근·마이그레이션 (핵심 쿼리는 SQL 직접 작성)</td></tr>
+<tr><td><code>openai</code> SDK</td><td>STT</td></tr>
+<tr><td><code>anthropic</code> SDK</td><td>LLM 분류</td></tr>
+<tr><td>rapidfuzz</td><td>근거 문장 유사 일치 판정</td></tr>
+<tr><td>Jinja2 · Playwright(Python)</td><td>PDF 출력</td></tr>
+<tr><td>structlog</td><td>JSON 구조화 로그</td></tr>
+<tr><td>uv</td><td>패키지·가상환경 관리</td></tr>
+<tr><td rowspan="2">데이터</td><td>SQLite 3 (FTS5 trigram)</td><td>일지 저장·한국어 부분 문자열 검색</td></tr>
+<tr><td>로컬 파일시스템</td><td>오디오 원본, PDF</td></tr>
+<tr><td rowspan="2">품질</td><td>pytest · pytest-asyncio · httpx</td><td>단위·통합·API 테스트</td></tr>
+<tr><td>ruff · import-linter · GitHub Actions <span class="tag t-opt">선택</span></td><td>린트, 계층 의존성 규칙 검사, CI</td></tr>
+</table>
+</section>
+
+<section id="runtime">
+<h2>7. 실행·배포 구조 (MVP: 로컬)</h2>
+<table>
+<tr><th>구성요소</th><th>실행</th><th>비고</th></tr>
+<tr><td>백엔드</td><td><code>uv run uvicorn worklog.main:app --reload --port 8000</code></td><td>CORS는 <code>http://localhost:3000</code>만 허용</td></tr>
+<tr><td>프론트엔드</td><td><code>npm run dev</code> (포트 3000)</td><td><code>NEXT_PUBLIC_API_BASE_URL=http://localhost:8000</code></td></tr>
+<tr><td>DB 초기화</td><td><code>uv run alembic upgrade head</code> + 기본 양식 시드</td><td><code>data/worklog.db</code></td></tr>
+<tr><td>PDF 엔진</td><td><code>uv run playwright install chromium</code></td><td>최초 1회</td></tr>
+<tr><td>비밀키</td><td><code>backend/.env</code> (<code>.env.example</code> 제공)</td><td>Git 제외. 키는 백엔드에서만 사용</td></tr>
+<tr><td>데이터 폴더</td><td><code>data/</code> (db·audio·exports)</td><td>Git 제외</td></tr>
+</table>
+<p class="muted">브라우저 마이크 권한은 <code>localhost</code>에서 허용됩니다. 휴대폰 등 다른 기기에서 녹음하려면 HTTPS가 필요해 클라우드 배포 단계(MVP 이후)에서 다룹니다.</p>
+</section>
+
+<section id="nfr">
+<h2>8. 비기능 요구사항</h2>
+<table>
+<tr><th>항목</th><th>목표 / 방안</th></tr>
+<tr><td>처리 시간 (체감 속도)</td><td>정지 후 항목 등장까지 1분 녹음 기준 <b>10초 이내</b>, 3분 녹음 30초 이내(목표). 정지 즉시 자리표시 카드로 "바로 반응" 연출, 폴링 1초. 분류 <code>effort</code>는 속도·품질을 측정해 결정(low/medium 비교). 처리 중에도 다음 녹음·수정 가능</td></tr>
+<tr><td>정확성</td><td>모든 AI 항목은 서버가 근거를 검증해 상태(검증됨·근거 유사·근거 없음)를 표시. '근거 없음' 항목은 사용자가 확인하거나 수정하기 전에는 마감 시 확인 창으로 알림. 모든 항목에 출처(AI/직접/이월) 표시. PDF에는 배지를 출력하지 않음</td></tr>
+<tr><td>오류 처리</td><td>외부 API 실패 시 해당 녹음만 FAILED 상태와 오류 코드 저장, 원본 오디오 보존 → 재시도 버튼. 사용자 메시지와 로그 메시지 분리</td></tr>
+<tr><td>입력 제한</td><td>오디오 최대 20MB / 15분 (OpenAI 전사 API 업로드 제한 25MB 이하로 여유 — 공식 문서 재확인). 허용 MIME: webm, ogg, mp4, mpeg, wav</td></tr>
+<tr><td>보안</td><td>API 키는 백엔드 <code>.env</code>에만. 로그에 키·전사 원문 전체를 남기지 않음(길이·해시만). 업로드 파일명은 서버가 UUID로 재생성</td></tr>
+<tr><td>개인정보</td><td>MVP는 본인 데이터만. 외부 전송 범위(오디오→OpenAI, 텍스트→Anthropic)를 README에 명시. 복지기관 확장 시 이용자 정보 마스킹·로컬 STT 검토(ADR)</td></tr>
+<tr><td>비용</td><td>STT 하루 5분 ≈ $0.03, LLM 일지 1건 ≈ $0.03 → 월 약 $2 이하. <code>llm_calls</code>로 실제 비용 집계</td></tr>
+<tr><td>관찰 가능성</td><td>모든 요청에 <code>request_id</code>, 백그라운드 작업에 <code>journal_id</code>를 로그 컨텍스트로 부착 → 오류 재현 시 한 줄로 추적</td></tr>
+<tr><td>이식성</td><td>DB는 SQLAlchemy로 추상화(PostgreSQL 전환 대비). 단, FTS5 검색 쿼리는 SQLite 전용 → 저장소 어댑터 안에 격리</td></tr>
+</table>
+</section>
+
+<section id="quality">
+<h2>9. 테스트·로그·CI 전략</h2>
+<table>
+<tr><th>계층</th><th>테스트 대상</th><th>방법</th></tr>
+<tr><td>도메인 단위</td><td>근거 검증(일치/유사/불일치), 이월 규칙(주말·공백일), 일지 상태 전이, 양식 JSON 검증</td><td>pytest, 외부 의존 없음</td></tr>
+<tr><td>애플리케이션</td><td>녹음→전사→분류→검증 유스케이스</td><td>Fake STT·Fake 분류기 어댑터 주입 (API 키·비용 0)</td></tr>
+<tr><td>인프라 통합</td><td>SQLite 저장소, 검색 SQL(FTS5), 이월 SQL, PDF 생성</td><td>임시 DB 파일, 생성된 PDF 텍스트 확인</td></tr>
+<tr><td>API</td><td>엔드포인트 정상·오류 응답</td><td>FastAPI TestClient(httpx)</td></tr>
+<tr><td>실제 외부 API</td><td>OpenAI·Claude 어댑터</td><td><code>@pytest.mark.live</code> — 수동 실행만, CI 제외</td></tr>
+<tr><td>평가(실험)</td><td>STT 정확도(CER), 분류 정확도, 근거 일치율, Citations 비교</td><td>녹음 샘플 5개 + 정답 라벨 → 스크립트로 측정, 리포트 저장</td></tr>
+</table>
+<p><b>로그:</b> structlog JSON 한 줄 로그(<code>logs/app.jsonl</code>). 필드: <code>ts, level, event, request_id, journal_id, duration_ms, error_code</code>. 오류 재현 절차는 <code>docs/troubleshooting.md</code>에 사례별로 기록.</p>
+<p><b>CI</b> <span class="tag t-opt">선택</span>: push·PR마다 <code>ruff check</code> → <code>lint-imports</code>(DDD 계층 규칙) → <code>pytest -m "not live"</code>. 프론트엔드는 <code>tsc --noEmit</code>, <code>npm run lint</code>. 배포 자동화는 범위 밖.</p>
+</section>
+
+<section id="future">
+<h2>10. 확장 계획과 아키텍처 영향</h2>
+<table>
+<tr><th>단계</th><th>기능</th><th>아키텍처 영향</th></tr>
+<tr><td>스트레치(29일 전 여유 시)</td><td>PDF 양식 업로드 → 항목 자동 추출 → 양식 JSON 초안</td><td>template 컨텍스트에 <code>PdfTextExtractor</code>(pdfplumber) 포트·어댑터, <code>TemplateDrafter</code>(LLM) 추가. 기존 일지 흐름 변경 없음</td></tr>
+<tr><td>2단계</td><td>복지기관 양식, 다중 사용자</td><td>인증 추가(<code>user_id</code> 이미 존재), PostgreSQL 전환, 클라우드 배포(HTTPS → 모바일 녹음), 한국어 특화 STT 어댑터(리턴제로·CLOVA) 또는 로컬 STT</td></tr>
+<tr><td>2단계</td><td>시니어 발화 대응</td><td>STT 어댑터별 고령자 발화 CER 비교 실험, 용어 사전 기관별 관리</td></tr>
+<tr><td>3단계</td><td>감정 태깅·통계·리포트·활동 추천</td><td>새 컨텍스트 <code>insight</code> 추가. 일지 마감 도메인 이벤트(<code>JournalClosed</code>)를 구독해 분석 → 기존 코드 수정 최소화</td></tr>
+</table>
+</section>
+
+<section id="open">
+<h2>11. 확정된 사항 (2026-12-18 확인)</h2>
+<p class="muted">처음에는 기본값으로 가정했던 항목을 하나씩 확인해 확정했습니다.</p>
+<table>
+<tr><th>#</th><th>항목</th><th>결정</th></tr>
+<tr><td>A1</td><td>녹음 방식</td><td><b>칸 선택 + 자유 녹음.</b> 하루 여러 번 녹음해 같은 일지에 누적. 루틴: 아침 '오늘 할 일', 저녁 '오늘 한 일'·'내일 할 일', '진행 중'은 수시. 칸을 고르면 그 칸으로만 분류</td></tr>
+<tr><td>A2</td><td>이월 기준</td><td>달력상 어제가 아니라 <b>직전에 마감한 일지</b>(주말·휴가 건너뜀). 전날을 마감하지 않았으면 오늘 화면에서 알림</td></tr>
+<tr><td>A3</td><td>근거 없는 AI 항목</td><td><b>일지에 넣되 '근거 없음' 경고 배지.</b> 저녁 마감할 때 남아 있으면 확인 창(한 번). 확인하거나 수정하면 배지 해제. 유사 일치는 "근거 유사" 표시</td></tr>
+<tr><td>A4</td><td>'진행 중' 이월</td><td><b>이월하되 완료 처리 가능.</b> [완료]를 누르면 '오늘 한 일'로 옮겨지고 이후 이월 중단</td></tr>
+<tr><td>A5</td><td>전사본 수정</td><td><b>수정 가능, 다시 분류는 선택.</b> 원본 전사본 보존, 근거 검증은 수정본 기준</td></tr>
+<tr><td>A6</td><td>오디오 원본</td><td><b>로컬에 계속 보관</b>(재시도·다시 듣기·실험). 삭제 기능은 선택 항목</td></tr>
+<tr><td>D1</td><td>STT 용어 목록</td><td><b>양식별 기본 목록</b>(양식 JSON의 <code>stt_terms</code>, MVP는 개발 용어). 사용자 입력 불필요. 2단계: 처음 설정 시 고유명사 질문, 전사본 수정 기반 자동 제안, PDF 양식에서 추출</td></tr>
+<tr><td>A7</td><td>기록 화면 UX (ADR-011)</td><td><b>한 화면 기록.</b> 녹음한 자리(고른 칸)에 항목이 채워지고 바로 수정. 고른 칸만 펼치고 나머지는 접어 항목 수만 표시. 저장 버튼 없이 자동 저장, 저녁에 [오늘 일지 마감] 한 번. 화면 문구는 "듣고 있어요… / 정리하고 있어요…". 실시간 자막은 2단계</td></tr>
+<tr><td>A8</td><td>전날 미마감 · 접힌 칸 경고</td><td>전날 일지를 마감하지 않았으면 오늘 화면 상단에 "12/19 일지를 마감하지 않았어요 [마감하기]" → 그 자리에서 마감하면 이월 반영. 접힌 칸에 근거 없음 항목이 있으면 칸 제목에 ⚠ 개수 표시</td></tr>
+</table>
+<h3>남은 열린 질문</h3>
+<table>
+<tr><th>질문</th><th>계획</th></tr>
+<tr><td>아침에 녹음한 '오늘 할 일'이 이월 항목과 겹치면?</td><td>개발 중 결정 — 유사 항목을 "중복 가능" 표시 또는 병합 제안</td></tr>
+<tr><td>'근거 없음' 경고가 너무 자주 뜨면?</td><td>실제 사용 데이터로 유사도 기준(90) 조정</td></tr>
+</table>
+</section>
+</main>
+</body>
+</html>

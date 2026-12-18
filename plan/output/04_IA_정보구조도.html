@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음성 업무일지 — IA 정보구조도</title>
+<style>
+:root{--bg:#f6f6f3;--paper:#fff;--ink:#1f2328;--muted:#5b636e;--line:#d9dce1;--accent:#2f5d8a;--accent-soft:#e9f0f7;--store:#3d7a57;--store-soft:#eaf4ee;--warn:#9a5a00;--warn-soft:#fbf1e2;--ext:#7a4b8c;--ext-soft:#f3ecf6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.65;font-size:15px}
+main{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+header.doc{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:28px}
+header.doc h1{margin:0 0 6px;font-size:28px}
+header.doc p{margin:0;color:var(--muted)}
+section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:24px 28px;margin-bottom:24px}
+h2{margin:0 0 14px;font-size:20px;border-left:4px solid var(--accent);padding-left:10px}
+h3{font-size:16px;margin:20px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f5;font-weight:600;white-space:nowrap}
+code{font-family:Consolas,"JetBrains Mono",monospace;font-size:13px;background:#f1f3f5;padding:1px 5px;border-radius:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;margin-right:4px;white-space:nowrap}
+.mvp{background:var(--accent-soft);color:var(--accent)}
+.opt{background:var(--warn-soft);color:var(--warn)}
+.st2{background:var(--ext-soft);color:var(--ext)}
+.st3{background:#eee;color:#555}
+.muted{color:var(--muted)}
+.wire{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:1px dashed #8a929c;border-radius:8px;padding:12px;font-size:13px;background:#fbfbfa}
+.wire div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff}
+.wire .full{grid-column:1/3}
+.wire b{display:block;margin-bottom:2px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
+</style>
+</head>
+<body>
+<main>
+<header class="doc">
+  <h1>음성 업무일지 — IA 정보구조도</h1>
+  <p>웹 UI(Next.js) 사이트맵 · 화면 정의 · 내비게이션 · 사용자 흐름 · 문서 버전 v0.1 · 2026-12-18</p>
+</header>
+
+<section>
+<h2>1. 사이트맵</h2>
+<svg viewBox="0 0 1000 470" role="img" aria-label="사이트맵">
+  <g stroke="#8a929c" fill="none">
+    <path d="M500,62 L500,85 M140,85 L870,85 M140,85 L140,105 M390,85 L390,105 M640,85 L640,105 M870,85 L870,105"/>
+    <path d="M140,151 L140,410"/>
+    <path d="M140,195 L160,195 M140,260 L160,260 M140,325 L160,325 M140,390 L160,390" />
+    <path d="M390,151 L390,320 M390,195 L410,195 M390,233 L410,233 M390,320 L410,320 M560,233 L560,262"/>
+    <path d="M640,151 L640,325 M640,195 L660,195 M640,260 L660,260 M640,325 L660,325"/>
+    <path d="M870,151 L870,260 M870,195 L890,195 M870,260 L890,260"/>
+  </g>
+  <g text-anchor="middle">
+    <rect x="390" y="16" width="220" height="46" rx="8" fill="#1f2328"/>
+    <text x="500" y="38" font-size="15" font-weight="700" fill="#fff">음성 업무일지</text>
+    <text x="500" y="54" font-size="11" fill="#cfd3d8">/ → /today 리다이렉트</text>
+
+    <rect x="40" y="105" width="200" height="46" rx="8" fill="#e9f0f7" stroke="#2f5d8a" stroke-width="1.5"/>
+    <text x="140" y="126" font-size="15" font-weight="700" fill="#2f5d8a">오늘</text><text x="140" y="143" font-size="11" fill="#5b636e">/today</text>
+    <rect x="290" y="105" width="200" height="46" rx="8" fill="#e9f0f7" stroke="#2f5d8a" stroke-width="1.5"/>
+    <text x="390" y="126" font-size="15" font-weight="700" fill="#2f5d8a">일지 목록</text><text x="390" y="143" font-size="11" fill="#5b636e">/journals</text>
+    <rect x="540" y="105" width="200" height="46" rx="8" fill="#e9f0f7" stroke="#2f5d8a" stroke-width="1.5"/>
+    <text x="640" y="126" font-size="15" font-weight="700" fill="#2f5d8a">양식</text><text x="640" y="143" font-size="11" fill="#5b636e">/templates</text>
+    <rect x="770" y="105" width="200" height="46" rx="8" fill="#fbf1e2" stroke="#9a5a00" stroke-width="1.5"/>
+    <text x="870" y="126" font-size="15" font-weight="700" fill="#9a5a00">설정 (선택)</text><text x="870" y="143" font-size="11" fill="#5b636e">/settings</text>
+  </g>
+  <g font-size="13">
+    <!-- today children -->
+    <rect x="160" y="178" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="200">녹음(칸 선택)</text>
+    <rect x="160" y="243" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="265">4칸 보드·바로 수정</text>
+    <rect x="160" y="308" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="330">받아 적은 말·근거</text>
+    <rect x="160" y="373" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="395">마감·PDF</text>
+    <!-- journals children -->
+    <rect x="410" y="178" width="150" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="420" y="200">필터·검색 결과</text>
+    <rect x="410" y="216" width="150" height="34" rx="5" fill="#e9f0f7" stroke="#2f5d8a"/><text x="420" y="231" font-weight="700">일지 상세</text><text x="420" y="246" font-size="11" fill="#5b636e">/journals/[date]</text>
+    <rect x="410" y="262" width="150" height="40" rx="5" fill="#e9f0f7" stroke="#2f5d8a"/><text x="420" y="279" font-weight="700">지난 일지 편집</text><text x="420" y="295" font-size="11" fill="#5b636e">/journals/[date]/edit</text>
+    <path d="M560,233 L575,233 L575,282 L562,282" stroke="#8a929c" fill="none"/>
+    <rect x="410" y="303" width="150" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="420" y="325">PDF 다운로드</text>
+    <!-- templates -->
+    <rect x="660" y="178" width="100" height="34" rx="5" fill="#e9f0f7" stroke="#2f5d8a"/><text x="668" y="193" font-weight="700">양식 상세</text><text x="668" y="207" font-size="10" fill="#5b636e">/templates/[code]</text>
+    <rect x="660" y="243" width="100" height="34" rx="5" fill="#f3ecf6" stroke="#7a4b8c"/><text x="668" y="258" font-weight="700" fill="#7a4b8c">PDF 양식 등록</text><text x="668" y="272" font-size="10" fill="#5b636e">/templates/import</text>
+    <rect x="660" y="308" width="100" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="668" y="330">양식 미리보기</text>
+    <!-- settings -->
+    <rect x="890" y="178" width="100" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="898" y="200">용어 힌트</text>
+    <rect x="890" y="243" width="100" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="898" y="265">사용량·비용</text>
+  </g>
+  <g font-size="12">
+    <rect x="770" y="330" width="200" height="46" rx="8" fill="#f2f2f2" stroke="#999" stroke-dasharray="5 4"/>
+    <text x="870" y="351" text-anchor="middle" font-weight="700" fill="#555">인사이트 (3단계)</text>
+    <text x="870" y="368" text-anchor="middle" fill="#777">/insights 감정·통계·리포트</text>
+    <rect x="290" y="400" width="450" height="52" rx="6" fill="#fff" stroke="#d9dce1"/>
+    <text x="305" y="421" fill="#1f2328"><tspan font-weight="700">범례</tspan>  파란 상자: 독립 URL 화면 · 흰 상자: 화면 안 영역/기능</text>
+    <text x="305" y="440" fill="#1f2328">주황: 선택(MVP 여유 시) · 보라: 스트레치/2단계 · 점선: 3단계</text>
+  </g>
+</svg>
+</section>
+
+<section>
+<h2>2. 내비게이션 구조</h2>
+<table>
+<tr><th>구분</th><th>구성</th></tr>
+<tr><td>GNB (상단 고정)</td><td>로고(→ /today) · <b>오늘</b> · <b>일지 목록</b> · <b>양식</b> · 설정<span class="tag opt">선택</span></td></tr>
+<tr><td>오늘 바로가기</td><td>모든 화면에서 GNB "오늘" 한 번으로 녹음 시작 위치에 도달 (매일 쓰는 핵심 동선)</td></tr>
+<tr><td>상세 이동</td><td>목록 행 클릭 → 상세 · 상세의 "편집" → 지난 일지 편집(자동 저장) → 상세. 오늘 일지는 상세 대신 /today로 이동</td></tr>
+<tr><td>브레드크럼</td><td>일지 목록 &gt; 2026-12-21 &gt; 편집</td></tr>
+<tr><td>날짜 이동</td><td>상세·편집 화면 상단 ◀ 이전 일지 / 다음 일지 ▶</td></tr>
+<tr><td>URL 규칙</td><td>일지는 날짜를 키로 사용(<code>/journals/2026-12-21</code>) — 사용자당 날짜별 1건이므로 읽기 쉬운 주소</td></tr>
+</table>
+</section>
+
+<section>
+<h2>3. 화면 정의</h2>
+<table>
+<tr><th>ID</th><th>화면 / URL</th><th>목적</th><th>주요 구성요소</th><th>주요 액션</th><th>API</th><th>구분</th></tr>
+<tr><td>S01</td><td>오늘<br><code>/today</code></td><td>매일 진입점. <b>녹음·확인·수정·마감을 한 화면에서</b></td><td>날짜 헤더(전날 미마감 알림), 녹음 바(칸 선택 칩: 오늘 할 일·진행 중·오늘 한 일·내일 할 일·자유 / 큰 녹음 버튼·경과 시간·입력 레벨, 시간대별 추천 칸), 4칸 보드(고른 칸만 펼침, 나머지는 "3건"처럼 접힘, 근거 없음이 있으면 ⚠ 개수. 항목·출처 배지·근거 배지), 자리표시 카드(처리 중), 받아 적은 말 패널(항목을 누를 때만), [오늘 일지 마감], 마감 확인 창</td><td>칸 고르고 녹음 → 정지(자동 업로드), 틀린 항목만 바로 수정·추가·삭제·칸 이동, 근거 없음 [확인], 진행 중 [완료], 받아 적은 말 수정 → [다시 정리](선택), 실패 시 [다시 시도], 마감, PDF 받기</td><td>GET journals/{date}, POST …/recordings, GET …/status, PATCH …/items, PUT recordings/{id}/transcript, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S02</td><td>지난 일지 편집<br><code>/journals/[date]/edit</code></td><td>지난 날짜 일지를 고칠 때만 사용</td><td>S01과 같은 4칸 보드 컴포넌트(녹음 바 없음), 받아 적은 말 패널, 녹음 재생<span class="tag opt">선택</span></td><td>항목 수정(자동 저장), 미마감이면 마감</td><td>GET journals/{date}, PATCH …/items, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S03</td><td>일지 목록<br><code>/journals</code></td><td>과거 일지 찾기</td><td>필터 바(기간·섹션·상태·키워드), 결과 표(날짜·상태·칸별 항목 수·검색어 미리보기), 페이지네이션</td><td>필터 적용·초기화, 행 클릭 → 상세</td><td>GET journals?from&amp;to&amp;q&amp;section&amp;status&amp;page</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S04</td><td>일지 상세<br><code>/journals/[date]</code></td><td>지난 일지 읽기·출력</td><td>4칸 읽기 보기, 메타(양식 버전·녹음 수·마감 시각), 이전/다음 이동</td><td>편집(→S02), PDF 다운로드, 받아 적은 말 보기</td><td>GET journals/{date}, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S05</td><td>양식 목록<br><code>/templates</code></td><td>사용 중인 양식 확인</td><td>양식 카드(이름·버전·섹션 수·기본 여부)</td><td>상세 보기</td><td>GET templates</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S06</td><td>양식 상세<br><code>/templates/[code]</code></td><td>"양식은 데이터"임을 보여줌</td><td>섹션 표(키·라벨·설명·이월 규칙), JSON 원본 보기, PDF 미리보기</td><td>JSON 복사</td><td>GET templates/{code}</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S07</td><td>PDF 양식 등록<br><code>/templates/import</code></td><td>PDF 양식 → 입력 칸 자동 생성</td><td>PDF 업로드, 추출 텍스트, 섹션 초안 편집기</td><td>추출, 수정, 새 양식 저장</td><td>POST templates/import</td><td><span class="tag opt">스트레치</span><span class="tag st2">2단계</span></td></tr>
+<tr><td>S08</td><td>설정<br><code>/settings</code></td><td>개인화·비용 확인</td><td>STT 용어 목록(양식 기본 목록은 읽기 전용 + 사용자 추가 용어), 월별 사용량·추정 비용</td><td>사용자 용어 추가·삭제</td><td>GET usage</td><td><span class="tag opt">선택</span></td></tr>
+<tr><td>S09</td><td>인사이트<br><code>/insights</code></td><td>감정·업무 패턴 분석</td><td>감정 추이 차트, 리포트, 추천 활동</td><td>기간 선택</td><td>—</td><td><span class="tag st3">3단계</span></td></tr>
+</table>
+</section>
+
+<section>
+<h2>4. 핵심 화면 와이어프레임 (구성 개요)</h2>
+<h3>S01 오늘 — 한 화면 기록</h3>
+<div class="wire">
+  <div class="full"><b>2026-12-21 (월) · 작성 중</b>GNB · 날짜 · 상태 배지 · <span class="muted">(전날 미마감 시) "12/19 일지를 마감하지 않았어요 [마감하기]"</span></div>
+  <div class="full"><b>녹음 바 (화면 상단 고정)</b>칸: [오늘 할 일] [진행 중] [<span style="font-weight:700">오늘 한 일✓</span>] [내일 할 일] [자유] · <span style="font-weight:700">[● 녹음]</span> 00:42 ▁▃▅▃▁ · <span class="muted">저녁에는 '오늘 한 일'과 '내일 할 일'을 말해 보세요</span></div>
+  <div><b>▸ 오늘 할 일 (3)</b><span class="muted">접힘 — 누르면 펼침</span></div>
+  <div><b>▸ 진행 중 (2)</b><span class="muted">접힘</span></div>
+  <div><b>▾ 오늘 한 일 (펼침 — 방금 고른 칸)</b>· 로그인 API 버그 수정 <span class="tag mvp">AI</span><span class="tag" style="background:#eaf4ee;color:#3d7a57">근거 ✓</span><br>· 검색 기능 개발 <span class="tag st3">진행 중에서 완료</span><br><span class="muted">▒▒▒▒▒▒▒▒ 정리하고 있어요… (자리표시 카드)</span><br>[+ 직접 추가]</div>
+  <div><b>▸ 내일 할 일 (1) ⚠1</b><span class="muted">제목에 ⚠1 표시 · 펼치면 "배포 일정 확정 ⚠ 근거 없음 [확인]"</span></div>
+  <div class="full"><b>받아 적은 말 (항목을 눌렀을 때만 펼침)</b>"오늘은 아침에 <mark>로그인 API 버그 고쳤고</mark> 오후에는…" · [고치기] → [다시 정리](선택)</div>
+  <div class="full"><b>하단</b>모든 변경은 자동 저장됨 ✓ · [PDF] · <span style="font-weight:700">[오늘 일지 마감]</span></div>
+  <div class="full"><b>마감 확인 창 (근거 없음 미확인 항목이 있을 때만)</b>"말한 내용에서 근거를 찾지 못한 항목이 1건 있어요: 배포 일정 확정" — [항목 보러 가기] [그대로 마감]</div>
+</div>
+<h3>정지 후 화면 변화 (바로 처리하는 것처럼 보이게)</h3>
+<table>
+<tr><th>시점</th><th>내부 처리</th><th>사용자에게 보이는 것</th></tr>
+<tr><td>정지 직후 (0초)</td><td>업로드 시작 (UPLOADED)</td><td>고른 칸이 펼쳐지고 자리표시 카드가 반짝임 · "듣고 있어요…" · 녹음 버튼은 바로 다시 사용 가능</td></tr>
+<tr><td>수 초</td><td>STT (TRANSCRIBING)</td><td>"듣고 있어요…" 유지</td></tr>
+<tr><td>수 초</td><td>분류·근거 검증 (CLASSIFYING)</td><td>"정리하고 있어요…"</td></tr>
+<tr><td>완료</td><td>항목 저장 (DONE)</td><td>자리표시가 항목으로 하나씩 바뀌는 애니메이션. 확인할 것이 있으면 배지만 표시, 아무것도 안 눌러도 됨</td></tr>
+<tr><td>실패</td><td>FAILED + 오류 코드</td><td>그 자리에 "정리하지 못했어요 [다시 시도]" — 녹음은 보관되어 있어 다시 말할 필요 없음</td></tr>
+</table>
+<p class="muted">화면에는 '전사', '분류', 'STT' 같은 단어를 쓰지 않습니다. 받아 적은 글은 '받아 적은 말'로 부릅니다. 말하는 동안 글이 흐르는 실시간 자막은 2단계입니다.</p>
+</section>
+
+<section>
+<h2>5. 사용자 흐름</h2>
+<table>
+<tr><th>흐름</th><th>단계</th></tr>
+<tr><td>F1 한 번 기록 (핵심)</td><td>/today → 칸 고르기 → [● 녹음] → 정지 → (그 자리에서) 항목이 채워짐 → 틀린 것만 고침. 화면 이동·저장 버튼 없음</td></tr>
+<tr><td>F2 하루 루틴</td><td>아침 [오늘 할 일] 녹음 → 낮에 수시로 [진행 중] 녹음 → 저녁 [오늘 한 일]·[내일 할 일] 녹음 → 하루 항목을 훑어보며 진행 중 [완료]·근거 없음 확인 → [오늘 일지 마감] → PDF(필요 시). 칸을 고르지 않고 [자유]로 한 번에 말해도 됨</td></tr>
+<tr><td>F3 과거 일지 찾기</td><td>/journals → 기간·키워드 필터 → 행 클릭 → 상세 → (필요 시) 편집 또는 PDF</td></tr>
+<tr><td>F4 처리 실패 복구</td><td>/today 해당 칸에 "정리하지 못했어요" → [다시 시도] → 같은 자리에 항목 등장 (다시 말할 필요 없음)</td></tr>
+<tr><td>F5 녹음 없이 작성</td><td>/today 칸의 [+ 직접 추가] → 입력(자동 저장) → 마감</td></tr>
+<tr><td>F6 전날 마감을 잊었을 때</td><td>/today 상단 "12/19 일지를 마감하지 않았어요" → [마감하기] → 이월 항목이 오늘 일지에 추가됨</td></tr>
+</table>
+</section>
+
+<section>
+<h2>6. 화면 상태 정의</h2>
+<table>
+<tr><th>화면</th><th>빈 상태</th><th>로딩·처리 중</th><th>오류</th></tr>
+<tr><td>S01 오늘</td><td>첫 사용·이월 없음: 칸마다 "말하면 여기에 채워져요" 안내 / 녹음 결과 항목 0건: "정리할 내용을 찾지 못했어요. 다시 말하거나 직접 추가해 주세요"</td><td>처리 중인 칸에 자리표시 카드. 녹음·수정은 계속 가능(버튼 비활성 없음)</td><td>마이크 권한 거부 안내 / 실패한 녹음 자리에 사유 + [다시 시도] / 자동 저장 실패 시 "저장하지 못했어요" 표시 + 입력 내용 유지·자동 재시도</td></tr>
+<tr><td>S02 지난 일지 편집</td><td>항목 0건: [+ 직접 추가]</td><td>—</td><td>자동 저장 실패 표시 + 입력 내용 유지</td></tr>
+<tr><td>S03 목록</td><td>일지 없음: [오늘 일지 쓰기] / 검색 결과 없음: 필터 초기화</td><td>표 스켈레톤</td><td>목록 불러오기 실패 + 다시 시도</td></tr>
+<tr><td>S04 상세</td><td>해당 날짜 일지 없음 → 404 안내 + 목록으로</td><td>PDF 생성 중 표시</td><td>PDF 생성 실패 안내</td></tr>
+</table>
+</section>
+
+<section>
+<h2>7. 화면–기능(WBS) 대응</h2>
+<table>
+<tr><th>화면</th><th>WBS</th></tr>
+<tr><td>S01 오늘</td><td>3.1 녹음(3.1.3 자동 업로드, 3.1.4 칸 선택), 3.2 업로드, 3.3.4 받아 적은 말 수정, 5.1 일지 생성·이월, 5.2 자동 채움(5.2.2 상태, 5.2.4 재시도, 5.2.5 다시 정리), 5.3 바로 수정, 5.4 마감, 7.3 바로 반응 연출</td></tr>
+<tr><td>S02 지난 일지 편집</td><td>5.3 바로 수정(같은 보드 컴포넌트), 5.4 마감</td></tr>
+<tr><td>S03 일지 목록</td><td>5.5 목록·검색·필터</td></tr>
+<tr><td>S04 일지 상세</td><td>5.4.2 마감 후 수정 진입, 6.1 PDF</td></tr>
+<tr><td>S05·S06 양식</td><td>2.1 양식 정의, 2.2 양식 활용</td></tr>
+<tr><td>S07 PDF 양식 등록</td><td>2.3 PDF 양식 자동 추출</td></tr>
+<tr><td>S08 설정</td><td>3.3.2.1 용어 힌트, 4.3.2 사용량 요약</td></tr>
+<tr><td>S09 인사이트</td><td>9.2 감정·분석</td></tr>
+</table>
+<p class="muted">STT 용어 기본 목록은 양식 데이터(<code>stt_terms</code>)에 들어 있어 사용자가 입력할 필요가 없습니다. MVP에서 사용자 추가 용어는 <code>backend/config/user_terms.txt</code> 파일로 관리하고, S08 화면 편집은 선택 항목입니다. 다른 사용자가 생기는 2단계에서는 처음 설정할 때 고유명사(기관명·프로그램명·사람·장소)를 묻고, 전사본 수정 단어로 용어 추가를 제안합니다.</p>
+</section>
+</main>
+</body>
+</html>

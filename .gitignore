@@ -1,0 +1,31 @@
+# 로컬 전용 — 공개 저장소에 올리지 않음
+blog-materials/
+samples/
+
+# 비밀값
+.env
+*.env
+!.env.example
+.env.local
+
+# 실행 데이터
+data/
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
