@@ -118,12 +118,13 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
         <li>근거 검증: 정확 일치·유사 일치·근거 없음 경고 (4.2)</li>
         <li>백그라운드 파이프라인(녹음별, 결과 바로 저장), 상태 조회, 녹음 단위 재시도 (5.2.1~5.2.4)</li>
         <li>속도 측정: 1분 녹음 정지~항목 저장 시간, 분류 effort low·medium 비교 (목표 10초)</li>
+        <li>유사도 기준(90) 확인: 같은 녹음으로 맞는 항목인데 '근거 없음'이 붙은 것이 있는지, 유사 일치 점수 분포를 보고 필요하면 조정 (4.2, 10분 정도, 리포트 없이 측정값만 기록)</li>
         <li>llm_calls 기록 (4.3.1) · 단위 테스트</li>
       </ul>
     </div>
     <div>
       <div class="box user"><b>사용자</b>API 키를 <code>.env</code>에 입력 · 샘플 녹음으로 첫 분류 결과를 보고 "이 항목은 이 칸이 맞다/틀리다" 피드백</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>샘플 녹음 업로드 → 녹음 DONE, 항목이 일지에 바로 저장·근거 상태 표시 · 1분 녹음 처리 시간 측정값 기록 · 이월 테스트(주말 건너뜀) 통과 · Fake 어댑터로 전체 흐름 테스트 통과</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>샘플 녹음 업로드 → 녹음 DONE, 항목이 일지에 바로 저장·근거 상태 표시 · 1분 녹음 처리 시간 측정값 기록 · 유사도 기준 확인 결과(유지 또는 조정값) 기록 · 이월 테스트(주말 건너뜀) 통과 · Fake 어댑터로 전체 흐름 테스트 통과</div>
     </div>
   </div>
 </div>

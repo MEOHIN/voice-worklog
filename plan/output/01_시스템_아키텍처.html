@@ -81,7 +81,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>ADR-002</td><td>소프트웨어 아키텍처</td><td>DDD + 계층형(Port/Adapter)</td><td>외부 서비스 교체·테스트 용이, 도메인 규칙(근거 검증·이월) 분리</td><td>단순 MVC</td></tr>
 <tr><td>ADR-003</td><td>STT</td><td>OpenAI <code>gpt-4o-transcribe</code></td><td>한국어+영어 IT 용어 혼용 발화에 유리, SDK 단순, 분당 약 $0.006</td><td>리턴제로 VITO, 네이버 CLOVA Speech(2단계 어댑터 후보)</td></tr>
 <tr><td>ADR-004</td><td>LLM</td><td>Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td><td>구조화 출력(JSON 스키마 강제), Citations 비교 실험 가능, 일지 1건 약 $0.03. STT와 다른 업체 → Port/Adapter 실사례</td><td>OpenAI GPT 통일(설정 단순)</td></tr>
-<tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations는 비교 실험</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음</td><td>Claude Citations 단독</td></tr>
+<tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations는 비교 실험</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음<br><b>한계:</b> 서버 검증은 "인용 문장이 원문에 있는가"만 확인하고, "항목 내용이 그 인용에서 나왔는가"는 확인하지 않음(원문에 있는 문장을 인용하고 내용은 다르게 써도 '검증됨'). 유사도 기준 90은 검증 전 초기값 → 12/21 실제 녹음 점수로 확인, 이후 실사용 데이터로 조정</td><td>Claude Citations 단독</td></tr>
 <tr><td>ADR-006</td><td>DB</td><td>SQLite + SQLAlchemy 2.0 + Alembic</td><td>설치 부담 없음, 일정 적합. 검색·이월 쿼리는 SQL 직접 작성(SQL 이해 증명)</td><td>PostgreSQL + Docker</td></tr>
 <tr><td>ADR-007</td><td>PDF 출력</td><td>Jinja2 HTML 템플릿 → Playwright(Chromium) PDF</td><td>Windows에서 설치 간단, 한글 폰트·CSS 레이아웃 자유</td><td>WeasyPrint(Windows GTK 의존성), ReportLab(좌표 기반 레이아웃 수고)</td></tr>
 <tr><td>ADR-008</td><td>인증</td><td>MVP는 단일 사용자, 로그인 없음</td><td>일정 집중. 단, 도메인 모델에 <code>user_id</code>를 두어 다중 사용자 확장 대비</td><td>JWT 로그인</td></tr>

@@ -311,7 +311,7 @@ class DraftJournalFromRecording:
 <tr><td>3. 유사 일치</td><td>전사본을 문장 단위 창으로 나눠 rapidfuzz <code>partial_ratio</code> 최고점 ≥ 90</td><td>FUZZY + 위치 + 점수 ("근거 유사" 표시)</td></tr>
 <tr><td>4. 불일치</td><td>그 외</td><td>NOT_FOUND → 일지에 포함하되 '근거 없음' 경고 (저장 시 확인 창)</td></tr>
 </table>
-<p class="muted">임계값 90은 초기값이며 실험 리포트(녹음 샘플 5개)로 조정합니다.</p>
+<p class="muted">임계값 90은 초기값입니다. 12/21에 실제 녹음의 유사 일치 점수를 확인해 유지 또는 조정하고, 이후 실사용 데이터로 다시 조정합니다(샘플 5개 실험 리포트는 선택).<br>한계(ADR-005): 이 검증은 인용 문장이 원문에 있는지만 확인하며, 항목 내용이 그 인용에서 나왔는지는 확인하지 않습니다.</p>
 <h3>8.3 Citations 비교 실험 <span class="tag t-opt">선택</span></h3>
 <table>
 <tr><th></th><th>A. 구조화 출력 + 서버 검증 (MVP)</th><th>B. Claude Citations</th></tr>
