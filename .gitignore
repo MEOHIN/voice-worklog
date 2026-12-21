@@ -29,3 +29,7 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# 빌드 산출물
+*.tsbuildinfo
+next-env.d.ts

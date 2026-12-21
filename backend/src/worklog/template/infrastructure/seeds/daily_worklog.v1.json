@@ -1,0 +1,20 @@
+{
+  "code": "daily-worklog",
+  "version": 1,
+  "name": "개인 업무일지",
+  "sections": [
+    { "key": "today_todo", "label": "오늘 할 일", "type": "list", "order": 1,
+      "llm_hint": "오늘 하기로 계획했다고 말한 일. 끝냈다는 언급이 없는 것",
+      "carry_over_from": "tomorrow_todo" },
+    { "key": "in_progress", "label": "진행 중", "type": "list", "order": 2,
+      "llm_hint": "여러 날에 걸쳐 진행 중이거나 오늘 끝나지 않았다고 말한 일",
+      "carry_over_from": "in_progress" },
+    { "key": "today_done", "label": "오늘 한 일", "type": "list", "order": 3,
+      "llm_hint": "오늘 실제로 수행했거나 완료했다고 말한 일" },
+    { "key": "tomorrow_todo", "label": "내일 할 일", "type": "list", "order": 4,
+      "llm_hint": "내일 또는 다음 작업일에 하겠다고 말한 일" }
+  ],
+  "stt_terms": ["FastAPI", "Next.js", "React", "TypeScript", "Python", "API", "PR", "커밋",
+                "배포", "리팩터링", "테스트 코드", "DB", "SQL", "프론트엔드", "백엔드", "이슈"],
+  "pdf": { "title": "업무일지", "layout": "sections-stacked", "show_evidence": false }
+}

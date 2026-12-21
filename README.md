@@ -2,7 +2,37 @@
 
 말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 업무일지 양식(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)에 자동으로 채워 주는 도구입니다.
 
-> 현재 단계: **설계 완료, 개발 시작 전** (2026-12-18)
+> 현재 단계: **걷는 뼈대 완성** (2026-12-21) — 녹음 → (가짜) 받아 적기·분류 → 칸에 항목 → 수정까지 연결됨. 실제 STT·LLM은 다음 단계에서 연결
+
+## 실행 방법 (Windows 기준)
+
+필요한 것: [uv](https://docs.astral.sh/uv/)(Python 3.12를 알아서 받음), Node.js 22 이상
+
+**1) 백엔드** — 터미널 하나에서
+```
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run python scripts/seed_templates.py
+uv run uvicorn worklog.main:create_app --factory --reload
+```
+http://localhost:8000/docs 에서 API 문서를 볼 수 있습니다.
+
+**2) 프론트엔드** — 다른 터미널에서
+```
+cd frontend
+npm install
+npm run dev
+```
+브라우저에서 http://localhost:3000 을 열고, 칸을 고른 뒤 ● 녹음 → ■ 정지하면 그 칸에 항목이 채워집니다. 항목을 눌러 바로 고칠 수 있습니다(자동 저장).
+
+지금은 API 키 없이 동작하는 **Fake 어댑터**를 씁니다. 무엇을 말하든 정해 둔 문장이 받아 적힌 것으로 처리됩니다.
+
+**테스트·검사**
+```
+cd backend && uv run pytest && uv run ruff check .
+cd frontend && npm run typecheck && npm run lint
+```
 
 ## 핵심 흐름
 
@@ -23,7 +53,7 @@ Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · O
 
 | 문서 | 내용 |
 |---|---|
-| [`plan/output/01_시스템_아키텍처.html`](plan/output/01_시스템_아키텍처.html) | 구성도, 처리 흐름, 상태 전이, ADR 11개, 확정 사항 |
+| [`plan/output/01_시스템_아키텍처.html`](plan/output/01_시스템_아키텍처.html) | 구성도, 처리 흐름, 상태 전이, ADR 12개, 확정 사항 |
 | [`plan/output/02_소프트웨어_아키텍처.html`](plan/output/02_소프트웨어_아키텍처.html) | DDD 컨텍스트, 도메인 모델, 폴더 트리, 데이터 모델, API |
 | [`plan/output/03_기능구조도_WBS.html`](plan/output/03_기능구조도_WBS.html) | 기능 구조(WBS, 4단계) |
 | [`plan/output/04_IA_정보구조도.html`](plan/output/04_IA_정보구조도.html) | 사이트맵, 화면 정의, 사용자 흐름 |
