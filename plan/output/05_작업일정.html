@@ -24,7 +24,7 @@ code{font-family:Consolas,"JetBrains Mono",monospace;font-size:13px;background:#
 .opt{background:var(--warn-soft);color:var(--warn)}
 .user{background:var(--store-soft);color:var(--store)}
 .muted{color:var(--muted)}
-.timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 4px}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 4px}
 .timeline div{border-radius:6px;padding:8px 6px;text-align:center;font-size:13px;border:1px solid var(--line);background:#fafafa}
 .timeline div b{display:block;font-size:14px}
 .timeline .full{background:var(--accent-soft);border-color:var(--accent)}
@@ -42,158 +42,129 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 .box.done{background:#f7f7f7}
 .box b{display:block;margin-bottom:4px}
 .note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:10px 14px;border-radius:4px;margin:12px 0}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.flow .box{border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <main>
 <header class="doc">
   <h1>음성 업무일지 — 작업 일정</h1>
-  <p>2026-12-20 ~ 2026-12-29 (실질 작업 4.5일) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v0.1 · 2026-12-18</p>
+  <p>2026-12-21 ~ 2026-12-29 (실질 작업 약 3.3일) · 진행 방식: 걷는 뼈대 → 단계적 교체 (ADR-012) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v0.2 · 2026-12-21</p>
 </header>
 
 <section>
 <h2>1. 한눈에 보기</h2>
 <div class="timeline">
-  <div class="half"><b>12/20 (일)</b>저녁 일부<br>뼈대</div>
-  <div class="full"><b>12/21 (월)</b>종일<br>핵심 백엔드</div>
-  <div class="full"><b>12/22 (화)</b>종일<br>웹 화면 · 사용 시작</div>
-  <div class="half"><b>12/27 (일)</b>저녁 일부<br>목록·검색</div>
-  <div class="full"><b>12/28 (월)</b>종일<br>PDF · 안정화</div>
+  <div class="half"><b>12/21 (월)</b>오후~저녁<br>걷는 뼈대</div>
+  <div class="full"><b>12/22 (화)</b>종일<br>진짜로 교체 · 사용 시작</div>
+  <div><b>12/23 ~ 12/27</b>작업 없음<br>매일 사용 · 메모</div>
+  <div class="full"><b>12/28 (월)</b>종일<br>메모 반영 · 찾기 · PDF</div>
   <div class="full"><b>12/29 (화)</b>종일<br>마감 · 문서</div>
 </div>
-<p class="muted">파란 칸은 종일, 점선 칸은 저녁 일부입니다. 12/23~26은 작업하지 않지만 12/22부터 매일 실제로 사용하며 불편한 점을 메모합니다.</p>
+<p class="muted">파란 칸은 종일, 점선 칸은 일부입니다. 12/20은 작업하지 못했고, 12/27 저녁은 작업일에서 뺐습니다(시간이 나면 보너스로 사용). 12/22 저녁부터 매일 실제로 사용하며 불편한 점을 메모합니다.</p>
+<p class="muted">v0.1(2026-12-18)과의 차이: 층별 진행(12/21 백엔드 전체 → 12/22 화면 전체)에서 걷는 뼈대 방식으로 바꿨고, 남은 작업일이 4.5일에서 약 3.3일로 줄었습니다.</p>
 </section>
 
 <section>
-<h2>2. 사용자 준비 체크리스트</h2>
+<h2>2. 진행 방식 — 걷는 뼈대 → 단계적 교체</h2>
+<p>다시 만들기는 대부분 <b>층과 층이 만나는 곳</b>에서 생깁니다. 화면이 실제로 필요로 하는 데이터, API 모양, DB 구조가 그 예입니다. 백엔드를 다 만든 뒤 화면을 붙이면 그제야 어긋남이 드러나고, 만든 것을 다시 고쳐야 합니다. 그래서 첫 작업에서 모든 층을 얇게 한 번 이어 층 사이의 약속을 먼저 확정하고, 그 뒤 한 칸씩 진짜로 바꿉니다.</p>
+<div class="flow">
+  <div class="box"><b>① 걷는 뼈대 (12/21)</b>오늘 화면 → 칸 선택 녹음 → 업로드 → <b>가짜</b> STT → <b>가짜</b> 분류 → 칸에 항목 → 수정 저장. 기능은 가장 단순하게, 흐름은 처음부터 끝까지 연결합니다. API 키가 필요 없습니다.</div>
+  <div class="box"><b>② 단계적 교체 (12/22~)</b>가짜 STT → OpenAI, 가짜 분류 → Claude, 근거 검증·마감·이월 추가. 한 칸을 바꿔도 전체 흐름은 계속 돌아가므로, 매 작업 끝에 써 볼 수 있는 상태가 남습니다.</div>
+</div>
+<p class="muted">가짜 어댑터를 진짜로 바꾸는 것이 Port/Adapter 구조(ADR-002)를 둔 이유이기도 합니다. 큰 기술 선택은 ADR-001~011을 그대로 따르고, 뼈대가 정하게 될 작은 선택(화면 데이터 처리, UI 부품)은 시스템 아키텍처 문서 6절에 적었습니다.</p>
+</section>
+
+<section>
+<h2>3. 사용자 준비 체크리스트</h2>
 <table>
 <tr><th>기한</th><th>할 일</th><th>방법</th></tr>
-<tr><td rowspan="2">12/20 개발 전</td><td>Python 3.12 <span class="tag mvp">확인됨</span></td><td>할 일 없음. 3.12.13이 uv 관리 폴더(<code>%APPDATA%\uv\python</code>)에 이미 설치되어 있음. 프로젝트 버전 고정(<code>uv python pin 3.12</code>)은 12/20에 Claude가 함</td></tr>
-<tr><td>GitHub 로그인 <span class="tag mvp">완료</span></td><td>2026-12-18 로그인 확인(<code>gh auth status</code>). 저장소 <code>MEOHIN/voice-worklog</code>(공개) 12/18 생성 완료</td></tr>
-<tr><td rowspan="4">12/21 작업 전</td><td>OpenAI API 키 + 결제</td><td>platform.openai.com → API keys에서 키 발급, 결제 수단 등록, 월 사용 한도 $5 정도로 설정</td></tr>
+<tr><td rowspan="2">12/18 완료</td><td>Python 3.12 <span class="tag mvp">확인됨</span></td><td>할 일 없음. 3.12.13이 uv 관리 폴더(<code>%APPDATA%\uv\python</code>)에 설치되어 있음. 프로젝트 버전 고정(<code>uv python pin 3.12</code>)은 뼈대 작업 때 Claude가 함</td></tr>
+<tr><td>GitHub 로그인 <span class="tag mvp">완료</span></td><td>2026-12-18 로그인 확인(<code>gh auth status</code>). 저장소 <code>MEOHIN/voice-worklog</code>(공개) 생성 완료</td></tr>
+<tr><td>12/21 뼈대 작업 후</td><td>두 서버 실행 확인</td><td>안내한 명령으로 백엔드·프론트 서버를 띄우고 브라우저에서 녹음 한 번 해 보기 (가짜 항목이 칸에 나타나면 성공)</td></tr>
+<tr><td rowspan="4">12/22 오전 작업 전</td><td>OpenAI API 키 + 결제</td><td>platform.openai.com → API keys에서 키 발급, 결제 수단 등록, 월 사용 한도 $5 정도로 설정</td></tr>
 <tr><td>Anthropic API 키 + 결제</td><td>console.anthropic.com → API Keys에서 키 발급, 크레딧 충전(최소 금액이면 충분), 한도 설정</td></tr>
-<tr><td>키 입력</td><td>채팅에 붙여넣지 말고 <code>backend/.env</code>에 직접 입력 (파일은 12/20에 Claude가 만들어 둠)</td></tr>
+<tr><td>키 입력</td><td>채팅에 붙여넣지 말고 <code>backend/.env</code>에 직접 입력 (파일은 12/21 뼈대 작업 때 Claude가 만들어 둠)</td></tr>
 <tr><td>녹음 샘플</td><td>실제 루틴대로 녹음: 오늘 할 일·진행 중·오늘 한 일·내일 할 일 각 1~2개(1분 내외) + 자유 녹음 1개. <code>samples/</code>에 넣고, 각 녹음에서 들어가야 할 항목을 짧게 메모</td></tr>
 </table>
 <p class="muted">STT 용어 목록은 준비할 필요가 없습니다. 양식에 기본 목록이 들어 있고, 쓰다가 틀리는 단어가 보이면 추가하면 됩니다.</p>
 </section>
 
 <section>
-<h2>3. 날짜별 계획</h2>
+<h2>4. 날짜별 계획</h2>
 
 <div class="day">
-  <h3><span class="date">12/20 (일)</span><span class="slot">저녁 일부</span></h3>
-  <p class="goal"><b>목표:</b> 저장소와 실행 가능한 뼈대. 키 없이 테스트가 돈다.</p>
+  <h3><span class="date">12/21 (월)</span><span class="slot">오후~저녁</span></h3>
+  <p class="goal"><b>목표:</b> 걷는 뼈대. 브라우저에서 녹음하면 (가짜) 항목이 고른 칸에 나타나고, 고친 내용이 새로고침 뒤에도 남는다. 키 없이 동작한다.</p>
   <div class="cols">
     <div>
       <b>작업 (WBS)</b>
       <ul class="check">
-        <li>모노레포 구성(backend·frontend), .gitignore 보강 (1.1.1) — 저장소는 12/18에 생성됨: github.com/MEOHIN/voice-worklog</li>
-        <li>backend: uv 프로젝트, FastAPI 기동, ruff, 설정·.env.example (1.1.2, 1.1.4)</li>
+        <li>모노레포 구성(backend·frontend), .gitignore 보강 (1.1.1)</li>
+        <li>backend: uv 프로젝트·Python 3.12 고정, FastAPI 기동, ruff, 설정·.env.example (1.1.2, 1.1.4)</li>
         <li>frontend: Next.js + TypeScript + Tailwind 기동 (1.1.3)</li>
-        <li>SQLite·SQLAlchemy·Alembic 초기 스키마 (1.3.1, 1.3.2)</li>
-        <li>기본 양식 v1 시드: 4칸·이월 규칙·용어 목록 (1.3.3, 2.1)</li>
-        <li>구조화 로그, 오류 응답 규격, pytest 기반 (1.2.1~1.2.3)</li>
+        <li>SQLite·SQLAlchemy·Alembic 최소 스키마, 기본 양식 v1 시드 (1.3, 2.1)</li>
+        <li>STT 포트·Fake 어댑터, 분류 포트·Fake 어댑터 (3.3 포트, 4.1 포트)</li>
+        <li>녹음 업로드 API(칸 선택) → 백그라운드 처리 → 항목 저장, 상태 조회 (3.2.1, 3.2.2, 5.2 최소)</li>
+        <li>오늘 화면: 칸 선택 녹음 바, 4칸 보드, 폴링 훅, 항목 수정 저장 (3.1, 5.3 최소, 7.2, S01)</li>
+        <li>pytest 기반 + Fake 어댑터로 전체 흐름 테스트 (1.2.3)</li>
       </ul>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>안내한 명령으로 두 서버(백엔드·프론트)가 뜨는지 확인</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b><code>/api/health</code> 200 · <code>/api/templates</code>에 기본 양식 · pytest 통과 · 첫 커밋 푸시</div>
-    </div>
-  </div>
-</div>
-
-<div class="day">
-  <h3><span class="date">12/21 (월)</span><span class="slot">종일</span></h3>
-  <p class="goal"><b>목표:</b> 녹음 파일 하나를 넣으면 근거가 붙은 4칸 초안이 나온다 (API 기준).</p>
-  <div class="cols">
-    <div>
-      <b>작업 (WBS)</b>
-      <ul class="check">
-        <li>Journal 도메인: 일지 OPEN·CLOSED와 녹음별 처리 상태, 불변식, 근거 확인·완료 처리·마감 (5.1.3, 5.3.4, 5.3.5, 5.4)</li>
-        <li>이월: 직전 마감 일지에서 오늘 할 일·진행 중 이월, SQL 직접 작성 (5.1.2)</li>
-        <li>녹음 업로드 API(칸 선택 포함)와 파일 저장 (3.2.1, 3.2.2)</li>
-        <li>STT 포트·OpenAI 어댑터·Fake 어댑터, 용어 힌트 (3.3.1~3.3.3)</li>
-        <li>분류 포트·Claude 어댑터(구조화 출력, 칸 지정 시 제한)·Fake 어댑터 (4.1)</li>
-        <li>근거 검증: 정확 일치·유사 일치·근거 없음 경고 (4.2)</li>
-        <li>백그라운드 파이프라인(녹음별, 결과 바로 저장), 상태 조회, 녹음 단위 재시도 (5.2.1~5.2.4)</li>
-        <li>속도 측정: 1분 녹음 정지~항목 저장 시간, 분류 effort low·medium 비교 (목표 10초)</li>
-        <li>유사도 기준(90) 확인: 같은 녹음으로 맞는 항목인데 '근거 없음'이 붙은 것이 있는지, 유사 일치 점수 분포를 보고 필요하면 조정 (4.2, 10분 정도, 리포트 없이 측정값만 기록)</li>
-        <li>llm_calls 기록 (4.3.1) · 단위 테스트</li>
-      </ul>
-    </div>
-    <div>
-      <div class="box user"><b>사용자</b>API 키를 <code>.env</code>에 입력 · 샘플 녹음으로 첫 분류 결과를 보고 "이 항목은 이 칸이 맞다/틀리다" 피드백</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>샘플 녹음 업로드 → 녹음 DONE, 항목이 일지에 바로 저장·근거 상태 표시 · 1분 녹음 처리 시간 측정값 기록 · 유사도 기준 확인 결과(유지 또는 조정값) 기록 · 이월 테스트(주말 건너뜀) 통과 · Fake 어댑터로 전체 흐름 테스트 통과</div>
+      <div class="box user"><b>사용자</b>안내한 명령으로 두 서버 실행 · 브라우저에서 녹음 한 번 해 보기 · 가능하면 API 키·녹음 샘플 준비 시작</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>녹음 → 고른 칸에 가짜 항목 등장 → 수정 → 새로고침해도 유지 · <code>/api/health</code> 200 · pytest 통과 · 푸시</div>
     </div>
   </div>
 </div>
 
 <div class="day">
   <h3><span class="date">12/22 (화)</span><span class="slot">종일</span></h3>
-  <p class="goal"><b>목표:</b> 오늘 화면 하나로 녹음부터 마감까지 끝난다. <b>이날부터 실제 사용.</b></p>
+  <p class="goal"><b>목표:</b> 가짜를 진짜로 바꾸고 하루 흐름(녹음 → 항목 → 수정 → 마감 → 이월)을 완성한다. <b>이날 저녁부터 실제 사용.</b></p>
   <div class="cols">
     <div>
       <b>작업 (WBS)</b>
       <ul class="check">
-        <li>레이아웃·내비게이션, API 타입 생성·클라이언트·폴링 훅 (7.1, 7.2)</li>
-        <li>오늘 화면 녹음 바: 칸 선택, 정지 즉시 자동 업로드, 처리 중에도 다음 녹음 (3.1, S01)</li>
-        <li>4칸 보드: 고른 칸만 펼침, 자리표시 카드 → 항목 등장 애니메이션, 바로 수정·칸 이동·자동 저장, 근거 배지·[확인], 진행 중 [완료] (5.3, 7.3, S01)</li>
-        <li>받아 적은 말 패널: 근거 하이라이트, 수정과 다시 정리 (3.3.4, 5.2.5)</li>
-        <li>[오늘 일지 마감]과 근거 없음 확인 창, 전날 미마감 알림 (5.4)</li>
-        <li>지난 일지 편집 화면은 같은 보드 컴포넌트 재사용 (S02)</li>
-        <li>빈 화면·실패 자리 [다시 시도]·자동 저장 실패 표시, 사용자 언어 문구 (7.3)</li>
+        <li>OpenAI STT 어댑터, 용어 힌트 (3.3.1~3.3.3)</li>
+        <li>Claude 분류 어댑터: 구조화 출력, 칸 지정 시 제한 (4.1)</li>
+        <li>근거 검증(정확·유사·근거 없음) + 근거 배지·[확인] (4.2, 5.3.5)</li>
+        <li>녹음별 처리 상태·녹음 단위 재시도, 실패 자리 [다시 시도] (5.2.1~5.2.4, 7.3)</li>
+        <li>[오늘 일지 마감]·근거 없음 확인 창·전날 미마감 알림, 진행 중 [완료] (5.4, 5.3.4)</li>
+        <li>이월: 직전 마감 일지에서 오늘 할 일·진행 중, SQL 직접 작성, 주말 건너뜀 테스트 (5.1.2)</li>
+        <li>자동 저장·칸 이동, 받아 적은 말 패널(근거 하이라이트·수정) (5.3, 3.3.4, 5.2.5)</li>
+        <li>짧은 측정: 1분 녹음 정지~항목 저장 시간(목표 10초), 분류 effort low·medium 비교, 유사도 기준(90) 점검 10분 — 측정값만 기록</li>
+        <li>llm_calls 기록 (4.3.1) · 단위 테스트</li>
       </ul>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>아침 '오늘 할 일', 저녁 '오늘 한 일'·'내일 할 일'을 실제로 녹음하고 마감 · 기다리는 느낌이 드는 순간과 불편한 점 메모</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>화면 이동 없이 녹음 → 항목 등장 → 수정 → 마감 · 다음 날 일지에 이월 항목이 보임</div>
+      <div class="box user"><b>사용자</b>오전 전 키 입력·샘플 준비 · 샘플 녹음 분류 결과에 "맞다/틀리다" 피드백 · 저녁에 '오늘 한 일'·'내일 할 일'을 실제로 녹음하고 마감</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>실제 녹음 → 근거 배지가 붙은 항목 → 수정 → 마감 · 다음 날 일지에 이월 항목이 보임 · 처리 시간·유사도 점검 값 기록 · 테스트 통과</div>
     </div>
   </div>
 </div>
 
 <div class="day">
-  <h3><span class="date">12/23 ~ 12/26</span><span class="slot">작업 없음</span></h3>
-  <p class="goal">매일 실제로 사용하며 불편한 점을 메모합니다. 다음 작업일 시작 때 메모를 전달하면 우선순위를 조정합니다.</p>
+  <h3><span class="date">12/23 ~ 12/27</span><span class="slot">작업 없음</span></h3>
+  <p class="goal">매일 실제로 사용하며 불편한 점과 기다리는 느낌이 드는 순간을 메모합니다. 12/27 저녁에 시간이 나면 메모를 먼저 전달해 12/28 우선순위를 정합니다.</p>
 </div>
 
 <div class="day">
-  <h3><span class="date">12/27 (일)</span><span class="slot">저녁 일부</span></h3>
-  <p class="goal"><b>목표:</b> 쌓인 일지를 찾을 수 있다.</p>
+  <h3><span class="date">12/28 (월)</span><span class="slot">종일</span></h3>
+  <p class="goal"><b>목표:</b> 사용 메모를 반영하고, 쌓인 일지를 찾고, PDF로 내보낼 수 있다.</p>
   <div class="cols">
     <div>
       <b>작업 (WBS)</b>
       <ul class="check">
         <li>사용 메모 반영 (우선순위 높은 것만)</li>
-        <li>일지 목록·페이지네이션, 기간·섹션·상태 필터 (5.5.1, 5.5.2)</li>
-        <li>키워드 검색: FTS5 trigram, 짧은 검색어는 LIKE (5.5.3)</li>
-        <li>일지 상세 화면 (S04)</li>
+        <li>일지 목록·페이지네이션, 일지 상세 화면 (5.5.1, S04)</li>
+        <li>키워드 검색: LIKE로 단순하게 (5.5.3) · <span class="tag opt">선택</span> FTS5 trigram, 기간·섹션·상태 필터 (5.5.2)</li>
+        <li>PDF: 포트, HTML 템플릿(한글 폰트), Playwright 렌더러, 다운로드 API (6.1)</li>
         <li>검색·이월 SQL 통합 테스트, API 테스트</li>
       </ul>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>지난 며칠 일지를 검색해 보며 사용감 확인</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>키워드·기간·칸 필터로 원하는 일지를 찾음 · 통합 테스트 통과</div>
-    </div>
-  </div>
-</div>
-
-<div class="day">
-  <h3><span class="date">12/28 (월)</span><span class="slot">종일</span></h3>
-  <p class="goal"><b>목표:</b> PDF로 출력되고, 오류가 나도 복구할 수 있다.</p>
-  <div class="cols">
-    <div>
-      <b>작업 (WBS)</b>
-      <ul class="check">
-        <li>PDF: 포트, HTML 템플릿(한글 폰트), Playwright 렌더러, 다운로드 API (6.1)</li>
-        <li>오류·재시도 점검, 오류 사례를 트러블슈팅 기록으로 (8.2.3)</li>
-        <li><span class="tag opt">선택</span> 평가 데이터셋·평가 스크립트 (4.4.1, 4.4.2)</li>
-        <li><span class="tag opt">선택</span> CI·계층 규칙 검사 (1.2.4, 1.2.5)</li>
-      </ul>
-    </div>
-    <div>
-      <div class="box user"><b>사용자</b>PDF 결과물 확인 (글꼴·배치·파일명)</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>저장한 일지가 A4 PDF로 내려받아짐 · 외부 API 실패 시 재시도로 복구</div>
+      <div class="box user"><b>사용자</b>지난 며칠 일지 검색해 보기 · PDF 결과물 확인(글꼴·배치·파일명)</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>키워드로 원하는 일지를 찾음 · 저장한 일지가 A4 PDF로 내려받아짐 · 통합 테스트 통과</div>
     </div>
   </div>
 </div>
@@ -206,23 +177,24 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
       <b>작업 (WBS)</b>
       <ul class="check">
         <li>밀린 작업 버퍼</li>
+        <li>오류·재시도 점검, 오류 사례를 트러블슈팅 기록으로 (8.2.3)</li>
         <li>README: 소개·설치·실행·사용법·외부 전송 데이터 (8.2.1)</li>
         <li>ADR 정리 (8.1), 아키텍처 문서 최신화 (8.2.2)</li>
         <li>블로그 재료 정리 (blog-materials, 로컬)</li>
-        <li><span class="tag opt">선택</span> PDF 양식 업로드 → 항목 추출 작은 버전 (2.3)</li>
+        <li><span class="tag opt">선택</span> 지난 일지 편집 화면(같은 보드 재사용, S02) · 평가 데이터셋·스크립트 (4.4.1, 4.4.2) · CI·계층 규칙 검사 (1.2.4, 1.2.5) · PDF 양식 추출 (2.3)</li>
       </ul>
     </div>
     <div>
       <div class="box user"><b>사용자</b>최종 확인 · 공개 저장소 README 검토</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>MVP 6개 기능 동작 · 테스트 통과 · README만 보고 다른 PC에서 실행 가능</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>핵심 흐름(녹음 → 자동 채움 → 수정 → 마감 → 이월 → PDF) 동작 · 테스트 통과 · README만 보고 다른 PC에서 실행 가능</div>
     </div>
   </div>
 </div>
 </section>
 
 <section>
-<h2>4. 일정이 밀릴 때</h2>
-<div class="note">아래 순서대로 선택 항목부터 뺍니다. 핵심 흐름(녹음 → 자동 채움 → 수정·자동 저장 → 마감 → 이월 → PDF)은 빼지 않습니다.</div>
+<h2>5. 일정이 밀릴 때</h2>
+<div class="note">아래 순서대로 선택 항목부터 뺍니다. 핵심 흐름(녹음 → 자동 채움 → 수정·자동 저장 → 마감 → 이월 → PDF)은 빼지 않습니다. 기능을 통째로 빼기 전에 구현 수준을 낮추는 방법(예: FTS5 대신 LIKE)을 먼저 씁니다.</div>
 <table>
 <tr><th>순서</th><th>뺄 항목 (WBS)</th></tr>
 <tr><td>①</td><td>출력 확장: 기간 묶음 PDF (6.2)</td></tr>
@@ -230,11 +202,12 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 <tr><td>③</td><td>CI·계층 규칙 검사 (1.2.5, 1.2.4)</td></tr>
 <tr><td>④</td><td>PDF 양식 추출 (2.3)</td></tr>
 <tr><td>⑤</td><td>STT·분류 평가 (3.3.5, 4.4.1, 4.4.2)</td></tr>
+<tr><td>⑥</td><td>검색 필터·FTS5 (5.5.2, 5.5.3 중 FTS5) — LIKE 키워드 검색은 유지</td></tr>
 </table>
 </section>
 
 <section>
-<h2>5. 매일 습관 (12/22부터)</h2>
+<h2>6. 매일 습관 (12/22 저녁부터)</h2>
 <table>
 <tr><th>언제</th><th>무엇을</th></tr>
 <tr><td>아침</td><td>[오늘 할 일] 녹음 (이월 항목 확인)</td></tr>
