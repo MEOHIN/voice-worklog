@@ -36,6 +36,8 @@ code{font-family:Consolas,"JetBrains Mono",monospace;font-size:13px;background:#
 ul.check{list-style:none;padding-left:0;margin:6px 0}
 ul.check li{padding:3px 0 3px 26px;position:relative}
 ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
+ul.check.done-list li{padding-left:4px}
+ul.check.done-list li:before{content:none}
 .cols{display:grid;grid-template-columns:3fr 2fr;gap:16px}
 .box{border-radius:6px;padding:10px 12px;font-size:14px}
 .box.user{background:var(--store-soft);color:inherit}
@@ -50,13 +52,13 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 <main>
 <header class="doc">
   <h1>음성 업무일지 — 작업 일정</h1>
-  <p>2026-12-21 ~ 2026-12-29 (실질 작업 약 3.3일) · 진행 방식: 걷는 뼈대 → 단계적 교체 (ADR-012) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v0.2 · 2026-12-21</p>
+  <p>2026-12-21 ~ 2026-12-29 (실질 작업 약 3.3일) · 진행 방식: 걷는 뼈대 → 단계적 교체 (ADR-012) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v0.3 · 2026-12-21 저녁 (12/21 결과 반영, 12/22 순서 조정)</p>
 </header>
 
 <section>
 <h2>1. 한눈에 보기</h2>
 <div class="timeline">
-  <div class="half"><b>12/21 (월)</b>오후~저녁<br>걷는 뼈대</div>
+  <div class="half"><b>12/21 (월)</b>오후~저녁<br>걷는 뼈대 ✅</div>
   <div class="full"><b>12/22 (화)</b>종일<br>진짜로 교체 · 사용 시작</div>
   <div><b>12/23 ~ 12/27</b>작업 없음<br>매일 사용 · 메모</div>
   <div class="full"><b>12/28 (월)</b>종일<br>메모 반영 · 찾기 · PDF</div>
@@ -82,8 +84,8 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 <tr><th>기한</th><th>할 일</th><th>방법</th></tr>
 <tr><td rowspan="2">12/18 완료</td><td>Python 3.12 <span class="tag mvp">확인됨</span></td><td>할 일 없음. 3.12.13이 uv 관리 폴더(<code>%APPDATA%\uv\python</code>)에 설치되어 있음. 프로젝트 버전 고정(<code>uv python pin 3.12</code>)은 뼈대 작업 때 Claude가 함</td></tr>
 <tr><td>GitHub 로그인 <span class="tag mvp">완료</span></td><td>2026-12-18 로그인 확인(<code>gh auth status</code>). 저장소 <code>MEOHIN/voice-worklog</code>(공개) 생성 완료</td></tr>
-<tr><td>12/21 뼈대 작업 후</td><td>두 서버 실행 확인</td><td>안내한 명령으로 백엔드·프론트 서버를 띄우고 브라우저에서 녹음 한 번 해 보기 (가짜 항목이 칸에 나타나면 성공)</td></tr>
-<tr><td rowspan="4">12/22 오전 작업 전</td><td>OpenAI API 키 + 결제</td><td>platform.openai.com → API keys에서 키 발급, 결제 수단 등록, 월 사용 한도 $5 정도로 설정</td></tr>
+<tr><td rowspan="5">12/22 오전 작업 전</td><td>화면 써 보기 (5분) <span class="tag opt">12/21에서 이월</span></td><td>http://localhost:3000 에서 칸 고르고 녹음 → 정지 → 가짜 항목이 그 칸에 나타나는지, 고치기·옮기기·삭제·직접 추가, 새로고침 후 유지 확인. 이상한 점은 바로 전달. 서버 실행 방법은 README "실행 방법"</td></tr>
+<tr><td>OpenAI API 키 + 결제</td><td>platform.openai.com → API keys에서 키 발급, 결제 수단 등록, 월 사용 한도 $5 정도로 설정</td></tr>
 <tr><td>Anthropic API 키 + 결제</td><td>console.anthropic.com → API Keys에서 키 발급, 크레딧 충전(최소 금액이면 충분), 한도 설정</td></tr>
 <tr><td>키 입력</td><td>채팅에 붙여넣지 말고 <code>backend/.env</code>에 직접 입력 (파일은 12/21 뼈대 작업 때 Claude가 만들어 둠)</td></tr>
 <tr><td>녹음 샘플</td><td>실제 루틴대로 녹음: 오늘 할 일·진행 중·오늘 한 일·내일 할 일 각 1~2개(1분 내외) + 자유 녹음 1개. <code>samples/</code>에 넣고, 각 녹음에서 들어가야 할 항목을 짧게 메모</td></tr>
@@ -95,25 +97,27 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 <h2>4. 날짜별 계획</h2>
 
 <div class="day">
-  <h3><span class="date">12/21 (월)</span><span class="slot">오후~저녁</span></h3>
+  <h3><span class="date">12/21 (월)</span><span class="slot">오후~저녁 · 결과 반영</span></h3>
   <p class="goal"><b>목표:</b> 걷는 뼈대. 브라우저에서 녹음하면 (가짜) 항목이 고른 칸에 나타나고, 고친 내용이 새로고침 뒤에도 남는다. 키 없이 동작한다.</p>
   <div class="cols">
     <div>
       <b>작업 (WBS)</b>
-      <ul class="check">
-        <li>모노레포 구성(backend·frontend), .gitignore 보강 (1.1.1)</li>
-        <li>backend: uv 프로젝트·Python 3.12 고정, FastAPI 기동, ruff, 설정·.env.example (1.1.2, 1.1.4)</li>
-        <li>frontend: Next.js + TypeScript + Tailwind 기동 (1.1.3)</li>
-        <li>SQLite·SQLAlchemy·Alembic 최소 스키마, 기본 양식 v1 시드 (1.3, 2.1)</li>
-        <li>STT 포트·Fake 어댑터, 분류 포트·Fake 어댑터 (3.3 포트, 4.1 포트)</li>
-        <li>녹음 업로드 API(칸 선택) → 백그라운드 처리 → 항목 저장, 상태 조회 (3.2.1, 3.2.2, 5.2 최소)</li>
-        <li>오늘 화면: 칸 선택 녹음 바, 4칸 보드, 폴링 훅, 항목 수정 저장 (3.1, 5.3 최소, 7.2, S01)</li>
-        <li>pytest 기반 + Fake 어댑터로 전체 흐름 테스트 (1.2.3)</li>
+      <ul class="check done-list">
+        <li>✅ 모노레포 구성(backend·frontend), .gitignore 보강 (1.1.1)</li>
+        <li>✅ backend: uv 프로젝트·Python 3.12 고정, FastAPI 기동, ruff, 설정·.env.example (1.1.2, 1.1.4)</li>
+        <li>✅ frontend: Next.js 16 + TypeScript + Tailwind 기동 (1.1.3)</li>
+        <li>✅ SQLite·SQLAlchemy·Alembic 최소 스키마, 기본 양식 v1 시드 (1.3, 2.1)</li>
+        <li>✅ STT 포트·Fake 어댑터, 분류 포트·Fake 어댑터 (3.3 포트, 4.1 포트)</li>
+        <li>✅ 녹음 업로드 API(칸 선택) → 백그라운드 처리 → 항목 저장, 상태 조회 (3.2.1, 3.2.2, 5.2 최소)</li>
+        <li>✅ 오늘 화면: 칸 선택 녹음 바, 4칸 보드, 폴링 훅, 항목 수정 저장 (3.1, 5.3 최소, 7.2, S01) · API 타입 자동 생성(7.2.1)</li>
+        <li>✅ pytest 기반 + Fake 어댑터로 전체 흐름 테스트 15개 (1.2.3)</li>
+        <li>✅ <b>앞당김(원래 12/22):</b> 녹음 단위 재시도·[다시 시도], 칸 이동·삭제·직접 추가 자동 저장</li>
       </ul>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>안내한 명령으로 두 서버 실행 · 브라우저에서 녹음 한 번 해 보기 · 가능하면 API 키·녹음 샘플 준비 시작</div>
-      <div class="box done" style="margin-top:8px"><b>완료 기준</b>녹음 → 고른 칸에 가짜 항목 등장 → 수정 → 새로고침해도 유지 · <code>/api/health</code> 200 · pytest 통과 · 푸시</div>
+      <div class="box user"><b>사용자</b>두 서버 실행·녹음해 보기 → <b>12/22 오전으로 이월</b> · API 키·녹음 샘플 → 원래 기한(12/22 오전) 그대로</div>
+      <div class="box done" style="margin-top:8px"><b>완료 기준</b>✅ <code>/api/health</code> 200 · ✅ pytest 통과 · ✅ 푸시(<code>2d9d353</code>) · ⚠️ 녹음 → 항목 → 수정 → 새로고침 유지: API로는 확인, 사람이 브라우저로 확인하는 것은 12/22 오전</div>
+      <div class="box" style="margin-top:8px;background:var(--warn-soft)"><b>빠져 있던 항목</b>구조화 로그·request_id(1.2.1~1.2.2)가 v0.2 재편 때 어느 날짜에도 들어가지 않았음 → 12/29에 배치</div>
     </div>
   </div>
 </div>
@@ -121,23 +125,24 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
 <div class="day">
   <h3><span class="date">12/22 (화)</span><span class="slot">종일</span></h3>
   <p class="goal"><b>목표:</b> 가짜를 진짜로 바꾸고 하루 흐름(녹음 → 항목 → 수정 → 마감 → 이월)을 완성한다. <b>이날 저녁부터 실제 사용.</b></p>
+  <p class="muted">v0.3 순서 원칙: <b>API 키가 필요 없는 일을 먼저</b> 합니다. 키·샘플 준비가 늦어져도 작업이 멈추지 않습니다.</p>
   <div class="cols">
     <div>
-      <b>작업 (WBS)</b>
+      <b>작업 (WBS) — 이 순서대로</b>
       <ul class="check">
-        <li>OpenAI STT 어댑터, 용어 힌트 (3.3.1~3.3.3)</li>
-        <li>Claude 분류 어댑터: 구조화 출력, 칸 지정 시 제한 (4.1)</li>
-        <li>근거 검증(정확·유사·근거 없음) + 근거 배지·[확인] (4.2, 5.3.5)</li>
-        <li>녹음별 처리 상태·녹음 단위 재시도, 실패 자리 [다시 시도] (5.2.1~5.2.4, 7.3)</li>
-        <li>[오늘 일지 마감]·근거 없음 확인 창·전날 미마감 알림, 진행 중 [완료] (5.4, 5.3.4)</li>
-        <li>이월: 직전 마감 일지에서 오늘 할 일·진행 중, SQL 직접 작성, 주말 건너뜀 테스트 (5.1.2)</li>
-        <li>자동 저장·칸 이동, 받아 적은 말 패널(근거 하이라이트·수정) (5.3, 3.3.4, 5.2.5)</li>
-        <li>짧은 측정: 1분 녹음 정지~항목 저장 시간(목표 10초), 분류 effort low·medium 비교, 유사도 기준(90) 점검 10분 — 측정값만 기록</li>
-        <li>llm_calls 기록 (4.3.1) · 단위 테스트</li>
+        <li><b>0. 사용자</b>: 화면 써 보기 5분(12/21 이월) · API 키 → <code>backend/.env</code> · 녹음 샘플 → <code>samples/</code></li>
+        <li><b>1.</b> 근거 검증(정확·유사·근거 없음) + 근거 배지·[확인] (4.2, 5.3.5) — 키 불필요</li>
+        <li><b>2.</b> [오늘 일지 마감]·근거 없음 확인 창·전날 미마감 알림, 진행 중 [완료] (5.4, 5.3.4) — 키 불필요</li>
+        <li><b>3.</b> 이월: 직전 마감 일지에서 오늘 할 일·진행 중, SQL 직접 작성, 주말 건너뜀 테스트 (5.1.2) — 키 불필요</li>
+        <li><b>4.</b> OpenAI STT 어댑터(용어 힌트), Claude 분류 어댑터(구조화 출력, 칸 지정 시 제한), llm_calls 기록 (3.3.1~3.3.3, 4.1, 4.3.1) — <b>키 필요</b></li>
+        <li><b>5.</b> 샘플로 첫 실제 결과 확인 · 짧은 측정: 1분 녹음 정지~항목 저장 시간(목표 10초), 분류 effort low·medium 비교, 유사도 기준(90) 점검 10분 — 측정값만 기록</li>
+        <li><b>6.</b> 받아 적은 말 패널(근거 하이라이트·수정), 고른 칸만 펼치기(ADR-011) (3.3.4, 5.2.5, 5.3)</li>
+        <li><b>7. 사용자</b>: 저녁에 실제로 녹음하고 마감 → 실사용 시작</li>
       </ul>
+      <p class="muted">이미 12/21에 끝냄: 녹음별 처리 상태·녹음 단위 재시도·[다시 시도](5.2.1~5.2.4), 자동 저장·칸 이동. 밀리면 이날 안에서 6 → 5의 effort 비교 순으로 뺍니다. 1~4와 7은 빼지 않습니다.</p>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>오전 전 키 입력·샘플 준비 · 샘플 녹음 분류 결과에 "맞다/틀리다" 피드백 · 저녁에 '오늘 한 일'·'내일 할 일'을 실제로 녹음하고 마감</div>
+      <div class="box user"><b>사용자</b>오전 전 화면 써 보기·키 입력·샘플 준비 · 샘플 분류 결과에 "맞다/틀리다" 피드백 · 저녁에 '오늘 한 일'·'내일 할 일'을 실제로 녹음하고 마감</div>
       <div class="box done" style="margin-top:8px"><b>완료 기준</b>실제 녹음 → 근거 배지가 붙은 항목 → 수정 → 마감 · 다음 날 일지에 이월 항목이 보임 · 처리 시간·유사도 점검 값 기록 · 테스트 통과</div>
     </div>
   </div>
@@ -178,6 +183,7 @@ ul.check li:before{content:"☐";position:absolute;left:4px;color:var(--muted)}
       <ul class="check">
         <li>밀린 작업 버퍼</li>
         <li>오류·재시도 점검, 오류 사례를 트러블슈팅 기록으로 (8.2.3)</li>
+        <li>구조화 로그·request_id 미들웨어 (1.2.1~1.2.2) <span class="tag opt">v0.3에서 추가</span></li>
         <li>README: 소개·설치·실행·사용법·외부 전송 데이터 (8.2.1)</li>
         <li>ADR 정리 (8.1), 아키텍처 문서 최신화 (8.2.2)</li>
         <li>블로그 재료 정리 (blog-materials, 로컬)</li>
