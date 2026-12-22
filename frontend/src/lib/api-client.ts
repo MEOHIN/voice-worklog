@@ -17,6 +17,7 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public details?: { items: { id: number; content: string }[] },
   ) {
     super(message);
   }
@@ -32,7 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const err = body?.error;
-    throw new ApiError(res.status, err?.code ?? "UNKNOWN", err?.message ?? "요청에 실패했어요.");
+    throw new ApiError(res.status, err?.code ?? "UNKNOWN", err?.message ?? "요청에 실패했어요.", err?.details);
   }
   return body as T;
 }
@@ -48,6 +49,8 @@ export const api = {
   getStatus: (date: string) => request<JournalStatus>(`/api/journals/${date}/status`),
   patchItems: (date: string, ops: ItemOp[]) =>
     request<Journal>(`/api/journals/${date}/items`, json("PATCH", { ops })),
+  closeJournal: (date: string, confirm_unverified: boolean) =>
+    request<Journal>(`/api/journals/${date}/close`, json("POST", { confirm_unverified })),
   uploadRecording: (date: string, audio: Blob, section: string | null) => {
     const form = new FormData();
     const ext = audio.type.includes("mp4") ? "m4a" : "webm";

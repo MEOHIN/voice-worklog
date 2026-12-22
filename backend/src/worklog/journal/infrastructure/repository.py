@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from worklog.journal.domain.evidence import Evidence, EvidenceStatus
@@ -43,6 +43,19 @@ class JournalRepository:
     def get(self, journal_id: int) -> Journal:
         return self._to_domain(self.s.get_one(JournalRow, journal_id))
 
+    def find_unclosed_before(self, journal_date: date, user_id: int = 1) -> date | None:
+        """마감을 잊은 가장 최근 일지의 날짜. 항목이 없는 일지는 알리지 않는다."""
+        return self.s.scalar(
+            select(func.max(JournalRow.journal_date)).where(
+                JournalRow.user_id == user_id,
+                JournalRow.journal_date < journal_date,
+                JournalRow.status == JournalStatus.OPEN.value,
+                select(JournalItemRow.id)
+                .where(JournalItemRow.journal_id == JournalRow.id)
+                .exists(),
+            )
+        )
+
     def _to_domain(self, row: JournalRow) -> Journal:
         template = TemplateRepository(self.s).get(row.template_code, row.template_version)
         item_rows = self.s.scalars(
@@ -58,6 +71,7 @@ class JournalRepository:
             template_version=row.template_version,
             section_keys=tuple(template.section_keys()),
             status=JournalStatus(row.status),
+            closed_at=row.closed_at,
             items=[
                 JournalItem(
                     id=r.id,
@@ -69,6 +83,7 @@ class JournalRepository:
                     evidence_acknowledged=r.evidence_acknowledged,
                     recording_id=r.recording_id,
                     user_edited=r.user_edited,
+                    completed_at=r.completed_at,
                 )
                 for r in item_rows
             ],
@@ -90,6 +105,7 @@ class JournalRepository:
         else:
             row = self.s.get_one(JournalRow, journal.id)
             row.status = journal.status.value
+            row.closed_at = journal.closed_at
 
         existing = {
             r.id: r
@@ -118,6 +134,7 @@ class JournalRepository:
             r.evidence_end = ev.end if ev else None
             r.evidence_acknowledged = item.evidence_acknowledged
             r.recording_id = item.recording_id
+            r.completed_at = item.completed_at
             if item.id is None:
                 self.s.flush()
                 item.id = r.id

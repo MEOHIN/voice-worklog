@@ -3,11 +3,16 @@
 일지 열기 → 녹음 업로드 → (Fake) 받아 적기·분류 → 항목 저장 → 수정.
 """
 
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from tests.conftest import TODAY
 from worklog.bootstrap import Container
+from worklog.journal.domain.evidence import Evidence, EvidenceStatus
+from worklog.journal.domain.journal import Journal
 from worklog.journal.domain.ports import ClassifiedItem
+from worklog.journal.infrastructure.repository import JournalRepository
 
 D = TODAY.isoformat()
 AUDIO = ("rec.webm", b"fake-audio-bytes", "audio/webm;codecs=opus")
@@ -137,3 +142,42 @@ def test_item_without_evidence_is_kept_with_warning_until_acknowledged(
     client.patch(f"/api/journals/{D}/items", json={"ops": [{"op": "acknowledge", "id": bad["id"]}]})
     _, bad = client.get(f"/api/journals/{D}").json()["items"]
     assert bad["evidence_acknowledged"] and not bad["user_edited"]
+
+
+def test_unclosed_past_journal_is_announced_and_closed_after_confirmation(
+    client: TestClient, container: Container
+) -> None:
+    keys = ("today_todo", "in_progress", "today_done", "tomorrow_todo")
+    with container.db.session_factory() as s:
+        past = Journal(date(2026, 12, 18), "daily-worklog", 1, keys)
+        past.add_ai_item(
+            "today_done", "지어낸 항목", Evidence("x", EvidenceStatus.NOT_FOUND, 0), None
+        )
+        JournalRepository(s).save(past)
+        empty = Journal(date(2026, 12, 19), "daily-worklog", 1, keys)  # 빈 일지는 알리지 않는다
+        JournalRepository(s).save(empty)
+        s.commit()
+    assert client.get(f"/api/journals/{D}").json()["unclosed_date"] == "2026-12-18"
+
+    r = client.post("/api/journals/2026-12-18/close", json={})
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "UNVERIFIED_ITEMS"
+    assert [i["content"] for i in r.json()["error"]["details"]["items"]] == ["지어낸 항목"]
+
+    r = client.post("/api/journals/2026-12-18/close", json={"confirm_unverified": True})
+    assert r.status_code == 200 and r.json()["status"] == "CLOSED"
+    assert client.get(f"/api/journals/{D}").json()["unclosed_date"] is None
+
+
+def test_complete_and_recording_after_close(client: TestClient) -> None:
+    client.get(f"/api/journals/{D}")
+    add = {"op": "add", "section_key": "in_progress", "content": "검색 기능"}
+    [item] = client.patch(f"/api/journals/{D}/items", json={"ops": [add]}).json()["items"]
+    done = {"ops": [{"op": "complete", "id": item["id"]}]}
+    [item] = client.patch(f"/api/journals/{D}/items", json=done).json()["items"]
+    assert item["section_key"] == "today_done" and item["completed_at"]
+
+    assert client.post(f"/api/journals/{D}/close", json={}).json()["status"] == "CLOSED"
+    assert client.post(f"/api/journals/{D}/recordings", files={"file": AUDIO}).status_code == 202
+    j = client.get(f"/api/journals/{D}").json()
+    assert j["status"] == "CLOSED" and len(j["items"]) == 5

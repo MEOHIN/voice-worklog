@@ -1,10 +1,11 @@
 "use client";
 
 // 오늘 화면(S01): 칸 고르고 녹음 → 정지하면 바로 업로드 → 고른 칸에 항목이 채워짐 → 바로 고침.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type ItemOp, type Journal, type Recording } from "@/lib/api-client";
 import { formatKoreanDate, todayLocal } from "@/lib/date";
 import { RecorderBar } from "@/features/recording/RecorderBar";
+import { CloseConfirmDialog } from "@/features/journal-close/CloseConfirmDialog";
 import { SectionBoard } from "@/features/journal-board/SectionBoard";
 import { useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
@@ -13,6 +14,11 @@ export default function TodayPage() {
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
   const [selected, setSelected] = useState<string | null>("today_todo");
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{
+    date: string;
+    items: { id: number; content: string }[];
+  } | null>(null);
+  const saving = useRef<Promise<void>>(Promise.resolve());
 
   const show = (e: unknown) =>
     setError(e instanceof ApiError ? e.message : "알 수 없는 오류가 생겼어요.");
@@ -67,13 +73,29 @@ export default function TodayPage() {
     [date, selected],
   );
 
-  const patch = async (ops: ItemOp[]) => {
+  const patch = (ops: ItemOp[]) => {
     if (!date) return;
+    saving.current = api
+      .patchItems(date, ops) // 바로 저장(자동 저장)
+      .then(setJournal)
+      .catch((e) => {
+        show(e);
+        void reload(date);
+      });
+  };
+
+  const close = async (target: string, confirmed = false) => {
+    if (!date) return;
+    setConfirming(null);
+    (document.activeElement as HTMLElement | null)?.blur(); // 고치던 칸이 있으면 저장시킨다
+    await saving.current; // 고치던 항목이 저장된 뒤에 마감한다
     try {
-      setJournal(await api.patchItems(date, ops)); // 바로 저장(자동 저장)
+      await api.closeJournal(target, confirmed);
+      await reload(date);
     } catch (e) {
-      show(e);
-      void reload(date);
+      if (e instanceof ApiError && e.code === "UNVERIFIED_ITEMS" && e.details)
+        setConfirming({ date: target, items: e.details.items });
+      else show(e);
     }
   };
 
@@ -95,7 +117,7 @@ export default function TodayPage() {
     }
   };
 
-  const readOnly = journal?.status === "CLOSED";
+  const closed = journal?.status === "CLOSED";
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
@@ -104,7 +126,7 @@ export default function TodayPage() {
           {date ? formatKoreanDate(date) : "오늘"} 업무일지
         </h1>
         {journal && (
-          <span className="text-sm text-gray-500">{readOnly ? "마감됨" : "작성 중 · 자동 저장"}</span>
+          <span className="text-sm text-gray-500">{closed ? "마감됨" : "작성 중"} · 자동 저장</span>
         )}
       </header>
 
@@ -114,28 +136,70 @@ export default function TodayPage() {
         </p>
       )}
 
+      {journal?.unclosed_date && (
+        <p className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          {formatKoreanDate(journal.unclosed_date)} 일지를 마감하지 않았어요
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() => close(journal.unclosed_date!)}
+          >
+            마감하기
+          </button>
+        </p>
+      )}
+
+      {confirming && (
+        <CloseConfirmDialog
+          items={confirming.items}
+          onReview={
+            confirming.date === date
+              ? () => {
+                  const id = confirming.items[0].id;
+                  setConfirming(null);
+                  document.getElementById(`item-${id}`)?.scrollIntoView({ block: "center" });
+                }
+              : undefined
+          }
+          onConfirm={() => close(confirming.date, true)}
+          onCancel={() => setConfirming(null)}
+        />
+      )}
+
       {journal ? (
         <>
-          {!readOnly && (
-            <RecorderBar
-              sections={journal.sections}
-              selected={selected}
-              onSelect={setSelected}
-              onRecorded={onRecorded}
-            />
-          )}
+          <RecorderBar
+            sections={journal.sections}
+            selected={selected}
+            onSelect={setSelected}
+            onRecorded={onRecorded}
+          />
           <SectionBoard
             sections={journal.sections}
             items={journal.items}
             recordings={journal.recordings}
-            readOnly={readOnly}
+            readOnly={false}
             onEdit={(id, content) => patch([{ op: "update", id, content }])}
             onMove={(id, section_key) => patch([{ op: "move", id, section_key }])}
             onDelete={(id) => patch([{ op: "delete", id }])}
             onAcknowledge={(id) => patch([{ op: "acknowledge", id }])}
+            onComplete={(id) => patch([{ op: "complete", id }])}
             onAdd={(section_key, content) => patch([{ op: "add", section_key, content }])}
             onRetry={retry}
           />
+          {!closed && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="rounded-lg bg-gray-900 px-4 py-2 font-semibold text-white hover:bg-gray-700"
+                // 누르는 순간 편집 칸이 닫히면 버튼이 밀려 클릭이 빗나간다
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => close(journal.date)}
+              >
+                오늘 일지 마감
+              </button>
+            </div>
+          )}
         </>
       ) : (
         !error && <p className="text-gray-500">일지를 불러오고 있어요…</p>

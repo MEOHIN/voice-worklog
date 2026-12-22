@@ -11,6 +11,7 @@ type Props = {
   onMove: (id: number, sectionKey: string) => void;
   onDelete: (id: number) => void;
   onAcknowledge: (id: number) => void;
+  onComplete: (id: number) => void;
 };
 
 const EVIDENCE_BADGE = {
@@ -27,6 +28,7 @@ export function ItemCard({
   onMove,
   onDelete,
   onAcknowledge,
+  onComplete,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.content);
@@ -45,7 +47,10 @@ export function ItemCard({
   };
 
   return (
-    <li className="group animate-[fadein_0.4s_ease-out] rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+    <li
+      id={`item-${item.id}`}
+      className="group animate-[fadein_0.4s_ease-out] rounded-lg border border-gray-200 bg-white p-3 shadow-sm"
+    >
       {editing ? (
         <textarea
           autoFocus
@@ -79,6 +84,9 @@ export function ItemCard({
           “{item.evidence_quote}”
         </p>
       )}
+      {item.completed_at && (
+        <p className="mt-1 text-xs text-blue-700">진행 중에서 완료</p>
+      )}
       {badge && (
         <div className="mt-1 flex items-center gap-2 text-xs">
           <span className={`rounded px-1.5 py-0.5 ${badge.style}`}>{badge.text}</span>
@@ -107,6 +115,15 @@ export function ItemCard({
               </option>
             ))}
           </select>
+          {item.section_key === "in_progress" && (
+            <button
+              type="button"
+              className="font-semibold text-blue-700 hover:underline"
+              onClick={() => onComplete(item.id)}
+            >
+              완료
+            </button>
+          )}
           <button type="button" className="hover:text-red-600" onClick={() => onDelete(item.id)}>
             삭제
           </button>

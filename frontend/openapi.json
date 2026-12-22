@@ -238,6 +238,60 @@
         }
       }
     },
+    "/api/journals/{journal_date}/close": {
+      "post": {
+        "tags": [
+          "journals"
+        ],
+        "summary": "Post Close",
+        "description": "마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다.",
+        "operationId": "post_close_api_journals__journal_date__close_post",
+        "parameters": [
+          {
+            "name": "journal_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Journal Date"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/journals/{journal_date}/recordings": {
       "post": {
         "tags": [
@@ -364,6 +418,17 @@
         ],
         "title": "Body_post_recording_api_journals__journal_date__recordings_post"
       },
+      "CloseIn": {
+        "properties": {
+          "confirm_unverified": {
+            "type": "boolean",
+            "title": "Confirm Unverified",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "CloseIn"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -386,7 +451,8 @@
               "update",
               "move",
               "delete",
-              "acknowledge"
+              "acknowledge",
+              "complete"
             ],
             "title": "Op"
           },
@@ -492,6 +558,18 @@
             "type": "boolean",
             "title": "Evidence Acknowledged"
           },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
           "recording_id": {
             "anyOf": [
               {
@@ -515,6 +593,7 @@
           "evidence_quote",
           "evidence_status",
           "evidence_acknowledged",
+          "completed_at",
           "recording_id"
         ],
         "title": "ItemOut"
@@ -562,6 +641,18 @@
             },
             "type": "array",
             "title": "Recordings"
+          },
+          "unclosed_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unclosed Date"
           }
         },
         "type": "object",
@@ -572,7 +663,8 @@
           "template_version",
           "sections",
           "items",
-          "recordings"
+          "recordings",
+          "unclosed_date"
         ],
         "title": "JournalOut"
       },

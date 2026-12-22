@@ -4,9 +4,9 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from worklog.journal.domain.journal import JournalStatus, UnknownSection
+from worklog.journal.domain.journal import UnknownSection
 from worklog.journal.infrastructure.repository import JournalRepository
-from worklog.shared.domain.errors import DomainError, JournalClosed, NotFound
+from worklog.shared.domain.errors import DomainError, NotFound
 from worklog.transcription.domain.ports import AudioStorage
 from worklog.transcription.domain.recording import RecordingStatus
 from worklog.transcription.infrastructure.orm import RecordingRow
@@ -45,8 +45,6 @@ def upload_recording(
     journal = JournalRepository(session).get_by_date(journal_date)
     if journal is None:
         raise NotFound(f"{journal_date.isoformat()} 일지가 없어요.")
-    if journal.status is JournalStatus.CLOSED:
-        raise JournalClosed("마감한 일지에는 녹음을 추가할 수 없어요.")
     if section is not None and section not in journal.section_keys:
         raise UnknownSection(f"양식에 없는 칸이에요: {section}")
 

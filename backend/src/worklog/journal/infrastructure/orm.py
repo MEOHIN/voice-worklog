@@ -55,6 +55,7 @@ class JournalItemRow(Base):
     evidence_acknowledged: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
     )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     recording_id: Mapped[int | None] = mapped_column(ForeignKey("recordings.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

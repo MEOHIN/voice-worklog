@@ -14,7 +14,7 @@ cd backend
 uv sync
 uv run alembic upgrade head
 uv run python scripts/seed_templates.py
-uv run uvicorn worklog.main:create_app --factory --reload --reload-dir src
+uv run uvicorn worklog.main:create_app --factory --reload
 ```
 http://localhost:8000/docs 에서 API 문서를 볼 수 있습니다.
 

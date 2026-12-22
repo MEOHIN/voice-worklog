@@ -13,7 +13,7 @@ from worklog.shared.domain.errors import NotFound
 
 @dataclass(frozen=True)
 class ItemOp:
-    op: Literal["add", "update", "move", "delete", "acknowledge"]
+    op: Literal["add", "update", "move", "delete", "acknowledge", "complete"]
     id: int | None = None
     section_key: str | None = None
     content: str | None = None
@@ -35,6 +35,8 @@ def update_items(session: Session, journal_date: date, ops: list[ItemOp]) -> Jou
             journal.delete_item(_id(o))
         elif o.op == "acknowledge":
             journal.acknowledge_evidence(_id(o))
+        elif o.op == "complete":
+            journal.complete_item(_id(o))
     repo.save(journal)
     session.commit()
     return journal

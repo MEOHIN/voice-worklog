@@ -112,6 +112,26 @@ export interface paths {
         patch: operations["patch_items_api_journals__journal_date__items_patch"];
         trace?: never;
     };
+    "/api/journals/{journal_date}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Close
+         * @description 마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다.
+         */
+        post: operations["post_close_api_journals__journal_date__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journals/{journal_date}/recordings": {
         parameters: {
             query?: never;
@@ -166,6 +186,14 @@ export interface components {
             /** Section */
             section?: string | null;
         };
+        /** CloseIn */
+        CloseIn: {
+            /**
+             * Confirm Unverified
+             * @default false
+             */
+            confirm_unverified: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -177,7 +205,7 @@ export interface components {
              * Op
              * @enum {string}
              */
-            op: "add" | "update" | "move" | "delete" | "acknowledge";
+            op: "add" | "update" | "move" | "delete" | "acknowledge" | "complete";
             /** Id */
             id?: number | null;
             /** Section Key */
@@ -208,6 +236,8 @@ export interface components {
             evidence_status: ("VERIFIED" | "FUZZY" | "NOT_FOUND") | null;
             /** Evidence Acknowledged */
             evidence_acknowledged: boolean;
+            /** Completed At */
+            completed_at: string | null;
             /** Recording Id */
             recording_id: number | null;
         };
@@ -233,6 +263,8 @@ export interface components {
             items: components["schemas"]["ItemOut"][];
             /** Recordings */
             recordings: components["schemas"]["RecordingOut"][];
+            /** Unclosed Date */
+            unclosed_date: string | null;
         };
         /** PatchItemsIn */
         PatchItemsIn: {
@@ -457,6 +489,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PatchItemsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_close_api_journals__journal_date__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseIn"];
             };
         };
         responses: {

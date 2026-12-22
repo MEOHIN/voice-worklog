@@ -6,12 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from worklog.bootstrap import Container
+from worklog.journal.application.close_journal import close_journal
 from worklog.journal.application.draft_journal import process_recording
 from worklog.journal.application.get_or_create_journal import get_or_create_journal
 from worklog.journal.application.update_items import ItemOp, update_items
 from worklog.journal.domain.journal import Journal
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.journal.presentation.schemas import (
+    CloseIn,
     ItemOut,
     JournalOut,
     PatchItemsIn,
@@ -60,11 +62,13 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
                 evidence_quote=i.evidence.quote if i.evidence else None,
                 evidence_status=i.evidence.status.value if i.evidence else None,
                 evidence_acknowledged=i.evidence_acknowledged,
+                completed_at=i.completed_at,
                 recording_id=i.recording_id,
             )
             for i in sorted(j.items, key=lambda x: (x.section_key, x.position))
         ],
         recordings=_recordings(session, j.id),
+        unclosed_date=JournalRepository(session).find_unclosed_before(j.journal_date, j.user_id),
     )
 
 
@@ -94,6 +98,12 @@ def get_status(journal_date: date, session: SessionDep) -> StatusOut:
 def patch_items(journal_date: date, body: PatchItemsIn, session: SessionDep) -> JournalOut:
     ops = [ItemOp(op=o.op, id=o.id, section_key=o.section_key, content=o.content) for o in body.ops]
     return _journal_out(session, update_items(session, journal_date, ops))
+
+
+@router.post("/journals/{journal_date}/close", response_model=JournalOut)
+def post_close(journal_date: date, body: CloseIn, session: SessionDep) -> JournalOut:
+    """마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다."""
+    return _journal_out(session, close_journal(session, journal_date, body.confirm_unverified))
 
 
 @router.post(
