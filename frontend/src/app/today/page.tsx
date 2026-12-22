@@ -16,7 +16,7 @@ type Unsent = { audio: Blob; date: string; section: string | null };
 export default function TodayPage() {
   const [journal, setJournal] = useState<Journal | null>(null);
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
-  const [selected, setSelected] = useState<string | null>("today_todo");
+  const [selected, setSelected] = useState<string | null>(null); // 처음에는 자유 녹음
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{
     date: string;
