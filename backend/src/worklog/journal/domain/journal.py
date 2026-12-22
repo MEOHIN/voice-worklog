@@ -110,6 +110,14 @@ class Journal:
         self.items.append(item)
         return item
 
+    def discard_ai_items(self, recording_id: int) -> None:
+        """다시 정리하기 전에 그 녹음의 AI 항목을 비운다. 사용자가 고친 항목은 남긴다."""
+        self.items = [
+            i
+            for i in self.items
+            if i.recording_id != recording_id or i.source is not ItemSource.AI or i.user_edited
+        ]
+
     def add_user_item(self, section_key: str, content: str) -> JournalItem:
         self._ensure_section(section_key)
         item = JournalItem(

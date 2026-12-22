@@ -12,6 +12,7 @@ type Props = {
   onDelete: (id: number) => void;
   onAcknowledge: (id: number) => void;
   onComplete: (id: number) => void;
+  onShowTranscript: (item: Item) => void;
 };
 
 const EVIDENCE_BADGE = {
@@ -29,6 +30,7 @@ export function ItemCard({
   onDelete,
   onAcknowledge,
   onComplete,
+  onShowTranscript,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.content);
@@ -80,9 +82,14 @@ export function ItemCard({
         </p>
       )}
       {item.evidence_quote && (
-        <p className="mt-1 truncate text-xs text-gray-400" title={item.evidence_quote}>
+        <button
+          type="button"
+          className="mt-1 block w-full truncate text-left text-xs text-gray-500 hover:text-blue-700 hover:underline"
+          title="받아 적은 말 보기"
+          onClick={() => onShowTranscript(item)}
+        >
           “{item.evidence_quote}”
-        </p>
+        </button>
       )}
       {item.source === "CARRIED_OVER" && (
         <span className="mt-1 inline-block rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">

@@ -1,9 +1,9 @@
 """일지 API의 요청·응답 모양. 화면(frontend)과의 약속이므로 바꿀 때는 양쪽을 함께 고친다."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from worklog.template.presentation.router import SectionOut
 
@@ -19,6 +19,8 @@ class ItemOut(BaseModel):
     user_edited: bool
     evidence_quote: str | None
     evidence_status: Literal["VERIFIED", "FUZZY", "NOT_FOUND"] | None
+    evidence_start: int | None  # 받아 적은 말에서의 위치(글자 단위)
+    evidence_end: int | None
     evidence_acknowledged: bool
     completed_at: datetime | None
     recording_id: int | None
@@ -58,6 +60,15 @@ class PatchItemsIn(BaseModel):
 
 class CloseIn(BaseModel):
     confirm_unverified: bool = False
+
+
+class TranscriptOut(BaseModel):
+    text: str
+    original_text: str
+
+
+class TranscriptIn(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
 
 
 class UploadOut(BaseModel):

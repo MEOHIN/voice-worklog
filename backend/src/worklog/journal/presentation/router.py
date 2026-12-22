@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from worklog.bootstrap import Container
 from worklog.journal.application.close_journal import close_journal
 from worklog.journal.application.draft_journal import process_recording
+from worklog.journal.application.edit_transcript import edit_transcript
 from worklog.journal.application.get_or_create_journal import get_or_create_journal
 from worklog.journal.application.update_items import ItemOp, update_items
 from worklog.journal.domain.journal import Journal
@@ -19,6 +20,8 @@ from worklog.journal.presentation.schemas import (
     PatchItemsIn,
     RecordingOut,
     StatusOut,
+    TranscriptIn,
+    TranscriptOut,
     UploadOut,
 )
 from worklog.shared.domain.errors import DomainError, NotFound
@@ -27,7 +30,7 @@ from worklog.template.infrastructure.repository import TemplateRepository
 from worklog.template.presentation.router import SectionOut
 from worklog.transcription.application.upload_recording import upload_recording
 from worklog.transcription.domain.recording import RecordingStatus
-from worklog.transcription.infrastructure.orm import RecordingRow
+from worklog.transcription.infrastructure.orm import RecordingRow, TranscriptRow
 
 router = APIRouter(prefix="/api", tags=["journals"])
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -61,6 +64,8 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
                 user_edited=i.user_edited,
                 evidence_quote=i.evidence.quote if i.evidence else None,
                 evidence_status=i.evidence.status.value if i.evidence else None,
+                evidence_start=i.evidence.start if i.evidence else None,
+                evidence_end=i.evidence.end if i.evidence else None,
                 evidence_acknowledged=i.evidence_acknowledged,
                 completed_at=i.completed_at,
                 recording_id=i.recording_id,
@@ -143,6 +148,30 @@ class NotRetryable(DomainError):
     status = 409
 
 
+class StillProcessing(DomainError):
+    code = "STILL_PROCESSING"
+    status = 409
+
+
+def _recording(session: Session, recording_id: int) -> RecordingRow:
+    rec = session.get(RecordingRow, recording_id)
+    if rec is None:
+        raise NotFound(f"녹음을 찾을 수 없어요: {recording_id}")
+    return rec
+
+
+def _transcript(session: Session, rec: RecordingRow) -> TranscriptRow:
+    row = session.query(TranscriptRow).filter_by(recording_id=rec.id).one_or_none()
+    if row is None:
+        raise NotFound("받아 적은 말이 아직 없어요.")
+    return row
+
+
+def _ensure_settled(rec: RecordingRow) -> None:
+    if RecordingStatus(rec.status).in_progress:
+        raise StillProcessing("아직 정리하고 있어요. 끝난 뒤에 다시 시도해 주세요.")
+
+
 @router.post(
     "/recordings/{recording_id}/retry",
     response_model=UploadOut,
@@ -152,12 +181,45 @@ def retry_recording(
     recording_id: int, bg: BackgroundTasks, session: SessionDep, container: ContainerDep
 ) -> UploadOut:
     """실패한 녹음 하나만 다시 처리한다(녹음 단위 재시도)."""
-    rec = session.get(RecordingRow, recording_id)
-    if rec is None:
-        raise NotFound(f"녹음을 찾을 수 없어요: {recording_id}")
+    rec = _recording(session, recording_id)
     if rec.status != RecordingStatus.FAILED.value:
         raise NotRetryable("실패한 녹음만 다시 시도할 수 있어요.")
     rec.status = RecordingStatus.UPLOADED.value
+    rec.error_code = None
+    session.commit()
+    _schedule(bg, container, rec.id)
+    return UploadOut(recording_id=rec.id, status=rec.status)
+
+
+@router.get("/recordings/{recording_id}/transcript", response_model=TranscriptOut)
+def get_transcript(recording_id: int, session: SessionDep) -> TranscriptOut:
+    row = _transcript(session, _recording(session, recording_id))
+    return TranscriptOut(text=row.text, original_text=row.original_text)
+
+
+@router.put("/recordings/{recording_id}/transcript", response_model=TranscriptOut)
+def put_transcript(recording_id: int, body: TranscriptIn, session: SessionDep) -> TranscriptOut:
+    """받아 적은 말 고치기(원본 보존). 근거는 고친 글로 다시 대조한다."""
+    rec = _recording(session, recording_id)
+    row = _transcript(session, rec)
+    _ensure_settled(rec)
+    edit_transcript(session, rec, row, body.text)
+    return TranscriptOut(text=row.text, original_text=row.original_text)
+
+
+@router.post(
+    "/recordings/{recording_id}/reclassify",
+    response_model=UploadOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def reclassify_recording(
+    recording_id: int, bg: BackgroundTasks, session: SessionDep, container: ContainerDep
+) -> UploadOut:
+    """고친 글로 다시 정리한다. 사용자가 고치지 않은 AI 항목만 바뀐다."""
+    rec = _recording(session, recording_id)
+    _transcript(session, rec)
+    _ensure_settled(rec)
+    rec.status = RecordingStatus.CLASSIFYING.value
     rec.error_code = None
     session.commit()
     _schedule(bg, container, rec.id)

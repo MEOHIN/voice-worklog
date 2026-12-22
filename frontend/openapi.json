@@ -388,6 +388,142 @@
           }
         }
       }
+    },
+    "/api/recordings/{recording_id}/transcript": {
+      "get": {
+        "tags": [
+          "journals"
+        ],
+        "summary": "Get Transcript",
+        "operationId": "get_transcript_api_recordings__recording_id__transcript_get",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recording Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "journals"
+        ],
+        "summary": "Put Transcript",
+        "description": "받아 적은 말 고치기(원본 보존). 근거는 고친 글로 다시 대조한다.",
+        "operationId": "put_transcript_api_recordings__recording_id__transcript_put",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recording Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recordings/{recording_id}/reclassify": {
+      "post": {
+        "tags": [
+          "journals"
+        ],
+        "summary": "Reclassify Recording",
+        "description": "고친 글로 다시 정리한다. 사용자가 고치지 않은 AI 항목만 바뀐다.",
+        "operationId": "reclassify_recording_api_recordings__recording_id__reclassify_post",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recording Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -555,6 +691,28 @@
             ],
             "title": "Evidence Status"
           },
+          "evidence_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Start"
+          },
+          "evidence_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence End"
+          },
           "evidence_acknowledged": {
             "type": "boolean",
             "title": "Evidence Acknowledged"
@@ -593,6 +751,8 @@
           "user_edited",
           "evidence_quote",
           "evidence_status",
+          "evidence_start",
+          "evidence_end",
           "evidence_acknowledged",
           "completed_at",
           "recording_id"
@@ -799,6 +959,39 @@
           "stt_terms"
         ],
         "title": "TemplateOut"
+      },
+      "TranscriptIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TranscriptIn"
+      },
+      "TranscriptOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "original_text": {
+            "type": "string",
+            "title": "Original Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "original_text"
+        ],
+        "title": "TranscriptOut"
       },
       "UploadOut": {
         "properties": {

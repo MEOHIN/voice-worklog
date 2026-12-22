@@ -83,8 +83,10 @@ def _run(
         else []
     )
 
+    s.expire_all()  # 분류하는 사이 사용자가 고친 항목을 새로 읽는다
     # 3) 근거를 검증해 일지에 바로 저장 (근거가 없어도 넣고 경고만 붙인다)
     journal = journal_repo.get(rec.journal_id)
+    journal.discard_ai_items(rec.id)  # 다시 정리할 때만 지울 항목이 있다
     for it in items:
         evidence = verify_evidence(it.evidence_quote, transcript.text)
         journal.add_ai_item(it.section_key, it.content, evidence, rec.id)

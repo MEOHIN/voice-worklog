@@ -7,6 +7,7 @@ import { formatKoreanDate, todayLocal } from "@/lib/date";
 import { RecorderBar } from "@/features/recording/RecorderBar";
 import { CloseConfirmDialog } from "@/features/journal-close/CloseConfirmDialog";
 import { SectionBoard } from "@/features/journal-board/SectionBoard";
+import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
 export default function TodayPage() {
@@ -18,6 +19,7 @@ export default function TodayPage() {
     date: string;
     items: { id: number; content: string }[];
   } | null>(null);
+  const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
   const show = (e: unknown) =>
@@ -99,9 +101,9 @@ export default function TodayPage() {
     }
   };
 
-  const retry = async (id: number) => {
+  const restart = async (id: number, request: typeof api.retryRecording) => {
     try {
-      const res = await api.retryRecording(id);
+      const res = await request(id);
       setJournal((j) =>
         j
           ? {
@@ -184,9 +186,25 @@ export default function TodayPage() {
             onDelete={(id) => patch([{ op: "delete", id }])}
             onAcknowledge={(id) => patch([{ op: "acknowledge", id }])}
             onComplete={(id) => patch([{ op: "complete", id }])}
+            onShowTranscript={(item) =>
+              item.recording_id && setReading({ itemId: item.id, recordingId: item.recording_id })
+            }
             onAdd={(section_key, content) => patch([{ op: "add", section_key, content }])}
-            onRetry={retry}
+            onRetry={(id) => restart(id, api.retryRecording)}
           />
+          {reading && (
+            <TranscriptPanel
+              key={reading.recordingId}
+              recordingId={reading.recordingId}
+              item={journal.items.find((i) => i.id === reading.itemId)}
+              onSaved={() => reload(journal.date)}
+              onReclassify={() => {
+                setReading(null);
+                void restart(reading.recordingId, api.reclassify);
+              }}
+              onClose={() => setReading(null)}
+            />
+          )}
           {!closed && (
             <div className="flex justify-end">
               <button

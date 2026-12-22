@@ -15,6 +15,7 @@ type Props = {
   onDelete: (id: number) => void;
   onAcknowledge: (id: number) => void;
   onComplete: (id: number) => void;
+  onShowTranscript: (item: Item) => void;
   onAdd: (sectionKey: string, content: string) => void;
   onRetry: (recordingId: number) => void;
 };
@@ -102,6 +103,7 @@ export function SectionBoard(props: Props) {
                     onDelete={props.onDelete}
                     onAcknowledge={props.onAcknowledge}
                     onComplete={props.onComplete}
+                    onShowTranscript={props.onShowTranscript}
                   />
                 ))}
                 {recs.filter(isInProgress).map((r) => (

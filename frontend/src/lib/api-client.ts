@@ -8,6 +8,7 @@ export type Section = components["schemas"]["SectionOut"];
 export type Recording = components["schemas"]["RecordingOut"];
 export type JournalStatus = components["schemas"]["StatusOut"];
 export type ItemOp = components["schemas"]["ItemOpIn"];
+export type Transcript = components["schemas"]["TranscriptOut"];
 export type UploadResult = components["schemas"]["UploadOut"];
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -58,6 +59,11 @@ export const api = {
     if (section) form.append("section", section);
     return request<UploadResult>(`/api/journals/${date}/recordings`, { method: "POST", body: form });
   },
+  getTranscript: (id: number) => request<Transcript>(`/api/recordings/${id}/transcript`),
+  putTranscript: (id: number, text: string) =>
+    request<Transcript>(`/api/recordings/${id}/transcript`, json("PUT", { text })),
+  reclassify: (id: number) =>
+    request<UploadResult>(`/api/recordings/${id}/reclassify`, { method: "POST" }),
   retryRecording: (id: number) =>
     request<UploadResult>(`/api/recordings/${id}/retry`, { method: "POST" }),
 };

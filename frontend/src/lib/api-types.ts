@@ -172,6 +172,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recordings/{recording_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Transcript */
+        get: operations["get_transcript_api_recordings__recording_id__transcript_get"];
+        /**
+         * Put Transcript
+         * @description 받아 적은 말 고치기(원본 보존). 근거는 고친 글로 다시 대조한다.
+         */
+        put: operations["put_transcript_api_recordings__recording_id__transcript_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/{recording_id}/reclassify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reclassify Recording
+         * @description 고친 글로 다시 정리한다. 사용자가 고치지 않은 AI 항목만 바뀐다.
+         */
+        post: operations["reclassify_recording_api_recordings__recording_id__reclassify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -234,6 +275,10 @@ export interface components {
             evidence_quote: string | null;
             /** Evidence Status */
             evidence_status: ("VERIFIED" | "FUZZY" | "NOT_FOUND") | null;
+            /** Evidence Start */
+            evidence_start: number | null;
+            /** Evidence End */
+            evidence_end: number | null;
             /** Evidence Acknowledged */
             evidence_acknowledged: boolean;
             /** Completed At */
@@ -309,6 +354,18 @@ export interface components {
             sections: components["schemas"]["SectionOut"][];
             /** Stt Terms */
             stt_terms: string[];
+        };
+        /** TranscriptIn */
+        TranscriptIn: {
+            /** Text */
+            text: string;
+        };
+        /** TranscriptOut */
+        TranscriptOut: {
+            /** Text */
+            text: string;
+            /** Original Text */
+            original_text: string;
         };
         /** UploadOut */
         UploadOut: {
@@ -583,6 +640,103 @@ export interface operations {
         };
     };
     retry_recording_api_recordings__recording_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_transcript_api_recordings__recording_id__transcript_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_transcript_api_recordings__recording_id__transcript_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reclassify_recording_api_recordings__recording_id__reclassify_post: {
         parameters: {
             query?: never;
             header?: never;
