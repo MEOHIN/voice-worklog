@@ -36,6 +36,8 @@ export function useRecorder(onStop: (audio: Blob) => void) {
       setError("마이크를 사용할 수 없어요. 브라우저의 마이크 권한을 확인해 주세요.");
       return;
     }
+    // 녹음 중 폰 화면이 꺼지지 않게 한다. 안 되는 브라우저에서는 그냥 녹음한다
+    const wakeLock = navigator.wakeLock?.request("screen").catch(() => null);
     const mimeType = pickMimeType();
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     chunksRef.current = [];
@@ -44,6 +46,7 @@ export function useRecorder(onStop: (audio: Blob) => void) {
     };
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      void wakeLock?.then((lock) => lock?.release());
       if (timerRef.current) window.clearInterval(timerRef.current);
       setRecording(false);
       const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });

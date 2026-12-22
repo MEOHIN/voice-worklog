@@ -114,7 +114,7 @@ export function ItemCard({
         </div>
       )}
       {!readOnly && (
-        <div className="mt-2 flex items-center gap-2 text-xs text-gray-500 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        <div className="mt-2 flex items-center gap-2 text-xs text-gray-500 opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100 focus-within:opacity-100">
           <select
             aria-label="칸 옮기기"
             className="rounded border border-gray-200 bg-white px-1 py-0.5"

@@ -2,8 +2,9 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from worklog.bootstrap import Container, build_container
 from worklog.config import get_settings
@@ -16,6 +17,16 @@ def create_app(container: Container | None = None) -> FastAPI:
     container = container or build_container(get_settings())
     app = FastAPI(title="음성 업무일지 API", version="0.1.0")
     app.state.container = container
+
+    allowed_login = container.settings.allowed_login
+    if allowed_login:
+        # 헤더는 tailscale serve가 붙인다. 서버를 127.0.0.1에만 열어야 믿을 수 있다
+        @app.middleware("http")
+        async def only_owner(request: Request, call_next):
+            if request.headers.get("Tailscale-User-Login") != allowed_login:
+                error = {"code": "FORBIDDEN", "message": "이 계정으로는 볼 수 없어요."}
+                return JSONResponse(status_code=403, content={"error": error})
+            return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,

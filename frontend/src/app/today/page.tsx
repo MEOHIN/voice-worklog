@@ -10,6 +10,9 @@ import { SectionBoard } from "@/features/journal-board/SectionBoard";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
+// shortcut: 화면에만 들고 있어 탭을 닫으면 사라진다. 자주 잃으면 IndexedDB에 저장한다
+type Unsent = { audio: Blob; date: string; section: string | null };
+
 export default function TodayPage() {
   const [journal, setJournal] = useState<Journal | null>(null);
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
@@ -20,6 +23,7 @@ export default function TodayPage() {
     items: { id: number; content: string }[];
   } | null>(null);
   const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
+  const [unsent, setUnsent] = useState<Unsent[]>([]);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
   const show = (e: unknown) =>
@@ -42,6 +46,16 @@ export default function TodayPage() {
       .catch((e) => setError(e instanceof ApiError ? e.message : "알 수 없는 오류가 생겼어요."));
   }, []);
 
+  useEffect(() => {
+    // 폰은 탭을 며칠씩 열어 둔다. 돌아왔을 때 날짜가 바뀌었으면 오늘 일지를 연다
+    const onVisible = () => {
+      const today = todayLocal();
+      if (document.visibilityState === "visible" && date !== today) void reload(today);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [date, reload]);
+
   const onPolled = useCallback(
     (recordings: Recording[], settled: boolean) => {
       if (settled && date) void reload(date);
@@ -51,29 +65,39 @@ export default function TodayPage() {
   );
   useJournalPolling(date, journal?.recordings ?? [], onPolled);
 
+  const send = useCallback(async (rec: Unsent) => {
+    try {
+      const res = await api.uploadRecording(rec.date, rec.audio, rec.section);
+      // 서버 응답을 기다리지 않고 자리표시 카드를 바로 띄운다
+      setJournal((j) =>
+        j?.date === rec.date
+          ? {
+              ...j,
+              recordings: [
+                ...j.recordings,
+                { id: res.recording_id, status: res.status, section: rec.section },
+              ],
+            }
+          : j,
+      );
+    } catch (e) {
+      show(e);
+      setUnsent((list) => [...list, rec]); // 녹음을 잃지 않게 들고 있다가 다시 보낸다
+    }
+  }, []);
+
   const onRecorded = useCallback(
-    async (audio: Blob) => {
-      if (!date) return;
-      try {
-        const res = await api.uploadRecording(date, audio, selected);
-        // 서버 응답을 기다리지 않고 자리표시 카드를 바로 띄운다
-        setJournal((j) =>
-          j
-            ? {
-                ...j,
-                recordings: [
-                  ...j.recordings,
-                  { id: res.recording_id, status: res.status, section: selected },
-                ],
-              }
-            : j,
-        );
-      } catch (e) {
-        show(e);
-      }
+    (audio: Blob) => {
+      if (date) void send({ audio, date, section: selected });
     },
-    [date, selected],
+    [date, selected, send],
   );
+
+  const resend = async () => {
+    setError(null);
+    setUnsent([]);
+    for (const rec of unsent) await send(rec);
+  };
 
   const patch = (ops: ItemOp[]) => {
     if (!date) return;
@@ -138,12 +162,24 @@ export default function TodayPage() {
         </p>
       )}
 
+      {unsent.length > 0 && (
+        <p
+          className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900"
+          role="alert"
+        >
+          보내지 못한 녹음 {unsent.length}개가 있어요. 이 화면을 닫으면 사라져요.
+          <button type="button" className="shrink-0 font-semibold underline" onClick={resend}>
+            다시 보내기
+          </button>
+        </p>
+      )}
+
       {journal?.unclosed_date && (
         <p className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">
           {formatKoreanDate(journal.unclosed_date)} 일지를 마감하지 않았어요
           <button
             type="button"
-            className="font-semibold underline"
+            className="shrink-0 font-semibold underline"
             onClick={() => close(journal.unclosed_date!)}
           >
             마감하기

@@ -30,6 +30,23 @@ npm run dev
 
 실제 API를 쓰려면 `backend/.env.example`을 `backend/.env`로 복사해 키를 넣고 `STT_PROVIDER=openai`, `CLASSIFIER_PROVIDER=claude`로 바꾼 뒤 백엔드를 다시 켭니다. 녹음할 때마다 두 회사로 데이터가 전송되고 비용이 나옵니다. 테스트는 이 설정과 상관없이 외부 API를 부르지 않습니다.
 
+## 폰에서 쓰기 (Tailscale)
+
+앱과 데이터는 PC에 두고, 폰은 [Tailscale](https://tailscale.com/) 사설망으로 접속합니다. PC가 켜져 있어야 합니다. 폰용 서버는 개발 서버(3000·8000)와 따로 3100·8100에서 돕니다.
+
+1. `backend/.env`의 `PHONE_LOGIN`에 내 Tailscale 로그인 이메일을 넣습니다. 이 계정만 일지를 볼 수 있습니다.
+2. `frontend/.env.production.local`에 `NEXT_PUBLIC_API_BASE_URL=`(빈 값)을 넣고 `npm run build`를 실행합니다.
+3. `scripts/start-server.ps1`을 실행합니다. 서버가 꺼지면 다시 켭니다. 시작프로그램에 바로 가기를 넣으면 로그인할 때 자동으로 켜집니다.
+4. PC에서 한 번만 실행합니다.
+   ```
+   tailscale set --unattended
+   tailscale serve --bg http://127.0.0.1:3100
+   tailscale serve --bg --set-path /api http://127.0.0.1:8100/api
+   ```
+5. 폰에 Tailscale을 설치해 같은 계정으로 로그인하고, `tailscale serve status`에 나온 https 주소를 엽니다.
+
+코드를 고친 뒤에는 다시 빌드하고 폰용 서버를 다시 켜야 반영됩니다.
+
 **테스트·검사**
 ```
 cd backend && uv run pytest && uv run ruff check .
