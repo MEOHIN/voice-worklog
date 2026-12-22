@@ -2,7 +2,7 @@
 
 말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 업무일지 양식(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)에 자동으로 채워 주는 도구입니다.
 
-> 현재 단계: **워킹 스켈레톤(Walking Skeleton) 완성** (2026-12-21) — 녹음 → (가짜) 받아 적기·분류 → 칸에 항목 → 수정까지 연결됨. 실제 STT·LLM은 다음 단계에서 연결
+> 현재 단계: **실제 STT·LLM 연결** (2026-12-22) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 마감 → 이월까지 연결됨
 
 ## 실행 방법 (Windows 기준)
 
@@ -26,7 +26,9 @@ npm run dev
 ```
 브라우저에서 http://localhost:3000 을 열고, 칸을 고른 뒤 ● 녹음 → ■ 정지하면 그 칸에 항목이 채워집니다. 항목을 눌러 바로 고칠 수 있습니다(자동 저장).
 
-지금은 API 키 없이 동작하는 **Fake 어댑터**를 씁니다. 무엇을 말하든 정해 둔 문장이 받아 적힌 것으로 처리됩니다.
+처음에는 API 키 없이 동작하는 **Fake 어댑터**를 씁니다. 무엇을 말하든 정해 둔 문장이 받아 적힌 것으로 처리됩니다.
+
+실제 API를 쓰려면 `backend/.env.example`을 `backend/.env`로 복사해 키를 넣고 `STT_PROVIDER=openai`, `CLASSIFIER_PROVIDER=claude`로 바꾼 뒤 백엔드를 다시 켭니다. 녹음할 때마다 두 회사로 데이터가 전송되고 비용이 나옵니다. 테스트는 이 설정과 상관없이 외부 API를 부르지 않습니다.
 
 **테스트·검사**
 ```
@@ -47,7 +49,7 @@ cd frontend && npm run typecheck && npm run lint
 
 ## 기술 스택 (예정)
 
-Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · OpenAI `gpt-4o-transcribe`(STT) · Claude Opus 5.5(분류) · Playwright(PDF)
+Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · OpenAI `gpt-transcribe`(STT) · Claude Opus 5.5(분류) · Playwright(PDF)
 
 ## 설계 문서
 

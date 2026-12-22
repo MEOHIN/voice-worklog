@@ -17,9 +17,13 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_DIR / "data"
     database_url: str = ""  # 비워 두면 data_dir/worklog.db
 
-    # 어댑터 선택: 워킹 스켈레톤(Walking Skeleton)은 fake, 실제 API는 12/22에 연결
+    # 어댑터 선택: fake는 외부 호출이 없어 키와 비용이 필요 없다
     stt_provider: Literal["fake", "openai"] = "fake"
     classifier_provider: Literal["fake", "claude"] = "fake"
+
+    stt_model: str = "gpt-transcribe"
+    classifier_model: str = "claude-opus-5-5"
+    classifier_effort: Literal["low", "medium", "high"] = "low"
 
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None

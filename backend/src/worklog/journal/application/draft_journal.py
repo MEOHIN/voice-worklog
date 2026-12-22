@@ -77,7 +77,11 @@ def _run(
 
     # 2) 칸별로 나누기
     _set_status(s, rec, RecordingStatus.CLASSIFYING)
-    items = classifier.classify(transcript.text, template, rec.target_section)
+    items = (
+        classifier.classify(transcript.text, template, rec.target_section)
+        if transcript.text.strip()  # 말소리가 없으면 부르지 않는다
+        else []
+    )
 
     # 3) 근거를 검증해 일지에 바로 저장 (근거가 없어도 넣고 경고만 붙인다)
     journal = journal_repo.get(rec.journal_id)

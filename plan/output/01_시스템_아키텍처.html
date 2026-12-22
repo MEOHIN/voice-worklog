@@ -79,7 +79,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><th>#</th><th>결정</th><th>선택</th><th>주요 이유</th><th>검토한 대안</th></tr>
 <tr><td>ADR-001</td><td>시스템 구조</td><td>프론트엔드/백엔드 분리<br>Next.js + FastAPI</td><td>핵심 처리(STT·LLM 연동, PDF·문서 처리)는 Python 생태계가 풍부. 웹 UI는 React 기반 Next.js로 분리해 화면과 API 역할을 명확히 함</td><td>Next.js+NestJS(Python 빠짐), Next.js 단독(백엔드 분리·DDD 약함)</td></tr>
 <tr><td>ADR-002</td><td>소프트웨어 아키텍처</td><td>DDD + 계층형(Port/Adapter)</td><td>외부 서비스 교체·테스트 용이, 도메인 규칙(근거 검증·이월) 분리</td><td>단순 MVC</td></tr>
-<tr><td>ADR-003</td><td>STT</td><td>OpenAI <code>gpt-4o-transcribe</code></td><td>한국어+영어 IT 용어 혼용 발화에 유리, SDK 단순, 분당 약 $0.006</td><td>리턴제로 VITO, 네이버 CLOVA Speech(2단계 어댑터 후보)</td></tr>
+<tr><td>ADR-003</td><td>STT</td><td>OpenAI <code>gpt-transcribe</code></td><td>한국어+영어 IT 용어 혼용 발화에 유리, SDK 단순, 용어 목록 전용 입력(<code>keywords</code>), 분당 약 $0.0045<br><b>12/22 변경:</b> 처음 고른 <code>gpt-4o-transcribe</code>(분당 약 $0.006)가 2027-02-26 종료 예정(2026-08-26 공지)이라 공식 대체 모델로 바꿈</td><td>리턴제로 VITO, 네이버 CLOVA Speech(2단계 어댑터 후보)</td></tr>
 <tr><td>ADR-004</td><td>LLM</td><td>Claude Opus 5.5 (<code>claude-opus-5-5</code>)</td><td>구조화 출력(JSON 스키마 강제), Citations 비교 실험 가능(2단계로 미룸), 일지 1건 약 $0.03. STT와 다른 업체 → Port/Adapter 실사례</td><td>OpenAI GPT 통일(설정 단순)</td></tr>
 <tr><td>ADR-005</td><td>근거 문장 확보 방식</td><td>구조화 출력 + 서버 원문 대조 검증 (MVP)<br>Citations 비교 실험은 2단계</td><td>업체 무관, 4칸 구조를 정확히 받음. Citations는 구조화 출력과 같은 요청에서 함께 쓸 수 없음<br><b>한계:</b> 서버 검증은 "인용 문장이 원문에 있는가"만 확인하고, "항목 내용이 그 인용에서 나왔는가"는 확인하지 않음(원문에 있는 문장을 인용하고 내용은 다르게 써도 '검증됨'). 유사도 기준 90은 검증 전 초기값 → 12/22 실제 녹음 점수로 확인, 이후 실사용 데이터로 조정<br><b>미룸:</b> Citations 비교는 2단계로 미룸(일정 우선, 결정을 바꿀 가능성 낮음, 분류 포트가 있어 어댑터만 추가하면 됨). Citations도 인용이 원문에 있다는 것만 보장하므로 위 한계는 그대로</td><td>Claude Citations 단독</td></tr>
 <tr><td>ADR-006</td><td>DB</td><td>SQLite + SQLAlchemy 2.0 + Alembic</td><td>설치 부담 없음, 일정 적합. 검색·이월 쿼리는 SQL 직접 작성(SQL 이해 증명)</td><td>PostgreSQL + Docker</td></tr>
@@ -166,7 +166,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
   <text x="890" y="40" font-size="13" fill="#5b636e" text-anchor="middle">외부 API (인터넷)</text>
   <rect x="790" y="70" width="200" height="100" rx="8" fill="#f3ecf6" stroke="#7a4b8c"/>
   <text x="890" y="98" font-size="14" font-weight="700" text-anchor="middle" fill="#7a4b8c">OpenAI STT</text>
-  <text x="890" y="118" font-size="12" text-anchor="middle">gpt-4o-transcribe</text>
+  <text x="890" y="118" font-size="12" text-anchor="middle">gpt-transcribe</text>
   <text x="890" y="136" font-size="11" text-anchor="middle" fill="#5b636e">입력: 오디오 · 용어 힌트</text>
   <text x="890" y="152" font-size="11" text-anchor="middle" fill="#5b636e">출력: 전사 텍스트</text>
   <rect x="790" y="210" width="200" height="116" rx="8" fill="#f3ecf6" stroke="#7a4b8c"/>
@@ -192,7 +192,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>3</td><td>웹</td><td><b>칸 선택</b>(오늘 할 일·진행 중·오늘 한 일·내일 할 일) 또는 <b>자유</b> → 녹음 → 정지하면 <b>바로 자동 업로드</b>(다시 듣기는 선택). 하루에 여러 번(아침·저녁·수시) 가능</td><td><code>POST /api/journals/{date}/recordings</code> (multipart, <code>section</code> 선택)</td></tr>
 <tr><td>4</td><td>웹</td><td>업로드 직후 고른 칸에 <b>자리표시 카드</b>(반짝이는 빈 줄)와 "듣고 있어요…" 표시. 자유 녹음이면 보드 상단에 표시. 다음 녹음은 기다리지 않고 바로 가능</td><td>—</td></tr>
 <tr><td>5</td><td>백엔드</td><td>형식·크기 검증 후 파일 저장, 녹음 상태 UPLOADED, 백그라운드 작업 등록 후 즉시 202 응답</td><td>recordings, <code>data/audio/…webm</code></td></tr>
-<tr><td>6</td><td>백그라운드</td><td>TRANSCRIBING: STT 어댑터 호출(<code>gpt-4o-transcribe</code>, language=ko, 용어 힌트 = 양식의 <code>stt_terms</code> + 사용자 추가 용어) → 전사본 저장. 화면 문구 "정리하고 있어요…"로 전환</td><td>transcripts</td></tr>
+<tr><td>6</td><td>백그라운드</td><td>TRANSCRIBING: STT 어댑터 호출(<code>gpt-transcribe</code>, languages=ko, 용어 힌트 = 양식의 <code>stt_terms</code> + 사용자 추가 용어) → 전사본 저장. 화면 문구 "정리하고 있어요…"로 전환</td><td>transcripts</td></tr>
 <tr><td>7</td><td>백그라운드</td><td>CLASSIFYING: 양식 JSON → 출력 JSON 스키마 변환, Claude 호출(구조화 출력). 칸을 지정한 녹음이면 section을 그 칸 하나로 제한. 각 항목은 <code>section · text · evidence(원문 인용)</code></td><td>llm_calls 로그</td></tr>
 <tr><td>8</td><td>백그라운드</td><td><b>근거 검증</b>: 인용문을 전사본과 대조(정규화 일치 → 유사 일치 → 불일치). 불일치 항목도 일지에 넣되 <b>'근거 없음' 경고</b>. 항목을 일지에 바로 저장 → 녹음 상태 DONE. 실패 시 FAILED + 오류 코드</td><td>journal_items, recordings.status</td></tr>
 <tr><td>9</td><td>웹</td><td>1초 간격 폴링으로 완료 감지 → 자리표시가 <b>항목으로 하나씩 바뀌는 애니메이션</b>. 실패면 그 자리에 "다시 시도" 버튼</td><td><code>GET /api/journals/{date}</code> (녹음별 상태 포함)</td></tr>

@@ -1,4 +1,7 @@
-"""테스트 공통: 임시 폴더의 DB, Fake 어댑터, 고정된 '오늘'."""
+"""테스트 공통: 임시 폴더의 DB, Fake 어댑터, 고정된 '오늘'.
+
+.env를 읽지 않으므로 설정이 실제 API여도 테스트는 외부를 부르지 않는다.
+"""
 
 from collections.abc import Iterator
 from datetime import date
@@ -19,7 +22,7 @@ TODAY = date(2026, 12, 21)
 
 @pytest.fixture
 def container(tmp_path: Path) -> Iterator[Container]:
-    c = build_container(Settings(data_dir=tmp_path))
+    c = build_container(Settings(_env_file=None, data_dir=tmp_path))
     Base.metadata.create_all(c.db.engine)
     with c.db.session_factory() as s:
         seed_default_template(s)

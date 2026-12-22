@@ -5,7 +5,9 @@ description = "음성 업무일지 백엔드 (FastAPI)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.24.0",
     "fastapi>=0.168.3",
+    "openai>=3.74.1",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
     "rapidfuzz>=4.0.1",

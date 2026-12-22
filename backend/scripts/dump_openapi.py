@@ -16,7 +16,7 @@ OUT = Path(__file__).resolve().parents[2] / "frontend" / "openapi.json"
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:  # 실제 DB를 건드리지 않도록 임시 폴더 사용
-        app = create_app(build_container(Settings(data_dir=Path(tmp))))
+        app = create_app(build_container(Settings(_env_file=None, data_dir=Path(tmp))))
         OUT.write_text(
             json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

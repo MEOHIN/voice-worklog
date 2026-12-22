@@ -197,7 +197,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>5. Port / Adapter</h2>
 <table>
 <tr><th>Port (domain)</th><th>MVP Adapter</th><th>테스트 Adapter</th><th>향후 Adapter</th></tr>
-<tr><td><code>SpeechToText</code></td><td>OpenAITranscriber (<code>gpt-4o-transcribe</code>)</td><td>FakeTranscriber (fixture 텍스트 반환)</td><td>ReturnZeroTranscriber, ClovaTranscriber, LocalWhisperTranscriber</td></tr>
+<tr><td><code>SpeechToText</code></td><td>OpenAITranscriber (<code>gpt-transcribe</code>)</td><td>FakeTranscriber (fixture 텍스트 반환)</td><td>ReturnZeroTranscriber, ClovaTranscriber, LocalWhisperTranscriber</td></tr>
 <tr><td><code>JournalClassifier</code></td><td>ClaudeClassifier (<code>claude-opus-5-5</code>, 구조화 출력)</td><td>FakeClassifier (정해진 항목 반환)</td><td>ClaudeCitationsClassifier <span class="tag t-opt">2단계 실험</span>, OpenAIClassifier</td></tr>
 <tr><td><code>AudioStorage</code></td><td>LocalAudioStorage (<code>data/audio</code>)</td><td>InMemoryAudioStorage</td><td>S3 등 객체 저장소</td></tr>
 <tr><td><code>PdfRenderer</code></td><td>PlaywrightPdfRenderer</td><td>HtmlOnlyRenderer (PDF 대신 HTML 반환)</td><td>—</td></tr>
@@ -337,7 +337,7 @@ class DraftJournalFromRecording:
 │   ├── <span class="d">adr/</span>
 │   │   ├── 0000-template.md
 │   │   ├── 0001-frontend-backend-split-nextjs-fastapi.md
-│   │   ├── 0003-stt-openai-gpt-4o-transcribe.md
+│   │   ├── 0003-stt-openai-gpt-transcribe.md
 │   │   ├── 0004-llm-claude-opus-5-5.md
 │   │   └── 0005-evidence-structured-output-vs-citations.md
 │   ├── <span class="d">experiments/</span>
@@ -500,7 +500,7 @@ class DraftJournalFromRecording:
 <tr><td>journal_items</td><td>id, journal_id, section_key, content, position, source, user_edited, evidence_quote, evidence_start, evidence_end, evidence_status, evidence_score, evidence_acknowledged, completed_at, recording_id, carried_from_item_id, created_at, updated_at</td><td>INDEX(journal_id, section_key), UNIQUE(carried_from_item_id)</td></tr>
 <tr><td>recordings</td><td>id, journal_id, target_section(NULL=자유 녹음), file_path, mime_type, size_bytes, duration_sec, status, error_code, created_at, processed_at</td><td>파일은 data/audio, 계속 보관</td></tr>
 <tr><td>transcripts</td><td>id, recording_id, original_text, text, model, language, edited, created_at, updated_at</td><td>1:1 recording. original_text는 STT 원본(불변)</td></tr>
-<tr><td>llm_calls</td><td>id, journal_id, provider, model, purpose, prompt_version, input_tokens, output_tokens, latency_ms, stop_reason, error_code, created_at</td><td>비용·품질 분석</td></tr>
+<tr><td>llm_calls</td><td>id, provider, model, purpose, prompt_version, effort, input_tokens, output_tokens, latency_ms, stop_reason, error_code, created_at</td><td>비용·품질 분석</td></tr>
 <tr><td>journal_items_fts</td><td>FTS5 가상 테이블(content, tokenize='trigram')</td><td>트리거로 동기화. 3글자 미만 검색어는 LIKE로 대체</td></tr>
 </table>
 <h3>예: 이월 원본 조회 SQL</h3>
