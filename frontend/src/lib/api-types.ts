@@ -177,7 +177,7 @@ export interface components {
              * Op
              * @enum {string}
              */
-            op: "add" | "update" | "move" | "delete";
+            op: "add" | "update" | "move" | "delete" | "acknowledge";
             /** Id */
             id?: number | null;
             /** Section Key */
@@ -204,6 +204,10 @@ export interface components {
             user_edited: boolean;
             /** Evidence Quote */
             evidence_quote: string | null;
+            /** Evidence Status */
+            evidence_status: ("VERIFIED" | "FUZZY" | "NOT_FOUND") | null;
+            /** Evidence Acknowledged */
+            evidence_acknowledged: boolean;
             /** Recording Id */
             recording_id: number | null;
         };

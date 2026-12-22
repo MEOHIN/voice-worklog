@@ -10,11 +10,32 @@ type Props = {
   onEdit: (id: number, content: string) => void;
   onMove: (id: number, sectionKey: string) => void;
   onDelete: (id: number) => void;
+  onAcknowledge: (id: number) => void;
 };
 
-export function ItemCard({ item, sections, readOnly, onEdit, onMove, onDelete }: Props) {
+const EVIDENCE_BADGE = {
+  VERIFIED: { text: "근거 ✓", style: "bg-green-50 text-green-700" },
+  FUZZY: { text: "근거 유사", style: "bg-gray-100 text-gray-600" },
+  NOT_FOUND: { text: "⚠ 근거 없음", style: "bg-amber-100 text-amber-800" },
+};
+
+export function ItemCard({
+  item,
+  sections,
+  readOnly,
+  onEdit,
+  onMove,
+  onDelete,
+  onAcknowledge,
+}: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.content);
+
+  // 사용자가 확인했거나 내용을 고쳤으면 배지를 내린다
+  const badge =
+    item.evidence_status && !item.evidence_acknowledged
+      ? EVIDENCE_BADGE[item.evidence_status]
+      : null;
 
   const finish = () => {
     setEditing(false);
@@ -57,6 +78,20 @@ export function ItemCard({ item, sections, readOnly, onEdit, onMove, onDelete }:
         <p className="mt-1 truncate text-xs text-gray-400" title={item.evidence_quote}>
           “{item.evidence_quote}”
         </p>
+      )}
+      {badge && (
+        <div className="mt-1 flex items-center gap-2 text-xs">
+          <span className={`rounded px-1.5 py-0.5 ${badge.style}`}>{badge.text}</span>
+          {item.evidence_status === "NOT_FOUND" && !readOnly && (
+            <button
+              type="button"
+              className="font-semibold text-amber-800 underline"
+              onClick={() => onAcknowledge(item.id)}
+            >
+              확인
+            </button>
+          )}
+        </div>
       )}
       {!readOnly && (
         <div className="mt-2 flex items-center gap-2 text-xs text-gray-500 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">

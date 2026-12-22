@@ -385,7 +385,8 @@
               "add",
               "update",
               "move",
-              "delete"
+              "delete",
+              "acknowledge"
             ],
             "title": "Op"
           },
@@ -471,6 +472,26 @@
             ],
             "title": "Evidence Quote"
           },
+          "evidence_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "VERIFIED",
+                  "FUZZY",
+                  "NOT_FOUND"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Status"
+          },
+          "evidence_acknowledged": {
+            "type": "boolean",
+            "title": "Evidence Acknowledged"
+          },
           "recording_id": {
             "anyOf": [
               {
@@ -492,6 +513,8 @@
           "source",
           "user_edited",
           "evidence_quote",
+          "evidence_status",
+          "evidence_acknowledged",
           "recording_id"
         ],
         "title": "ItemOut"

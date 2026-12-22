@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 
+from worklog.journal.domain.evidence import Evidence
 from worklog.shared.domain.errors import DomainError, JournalClosed, NotFound
 
 
@@ -32,7 +33,8 @@ class JournalItem:
     position: int
     source: ItemSource
     id: int | None = None
-    evidence_quote: str | None = None
+    evidence: Evidence | None = None
+    evidence_acknowledged: bool = False  # 사용자가 확인했거나 내용을 고침
     recording_id: int | None = None
     user_edited: bool = False
 
@@ -68,7 +70,7 @@ class Journal:
 
     # --- 바꾸는 동작 ---
     def add_ai_item(
-        self, section_key: str, content: str, evidence_quote: str | None, recording_id: int
+        self, section_key: str, content: str, evidence: Evidence, recording_id: int
     ) -> JournalItem:
         """새 AI 항목은 그 칸의 기존 항목 뒤에 덧붙인다(사용자가 고친 항목은 건드리지 않음)."""
         self._ensure_open()
@@ -78,7 +80,7 @@ class Journal:
             content=content,
             position=self._next_position(section_key),
             source=ItemSource.AI,
-            evidence_quote=evidence_quote,
+            evidence=evidence,
             recording_id=recording_id,
         )
         self.items.append(item)
@@ -102,6 +104,11 @@ class Journal:
         if item.content != content:
             item.content = content
             item.user_edited = True
+            item.evidence_acknowledged = True  # 이제 사용자가 쓴 내용이므로 근거 배지를 내린다
+
+    def acknowledge_evidence(self, item_id: int) -> None:
+        self._ensure_open()
+        self._find(item_id).evidence_acknowledged = True
 
     def move_item(self, item_id: int, section_key: str) -> None:
         self._ensure_open()

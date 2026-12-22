@@ -57,7 +57,9 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
                 position=i.position,
                 source=i.source.value,
                 user_edited=i.user_edited,
-                evidence_quote=i.evidence_quote,
+                evidence_quote=i.evidence.quote if i.evidence else None,
+                evidence_status=i.evidence.status.value if i.evidence else None,
+                evidence_acknowledged=i.evidence_acknowledged,
                 recording_id=i.recording_id,
             )
             for i in sorted(j.items, key=lambda x: (x.section_key, x.position))

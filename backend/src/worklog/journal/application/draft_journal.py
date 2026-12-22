@@ -4,11 +4,13 @@
 """
 
 import logging
+import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from worklog.journal.domain.evidence_verifier import verify_evidence
 from worklog.journal.domain.ports import JournalClassifier
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.template.infrastructure.repository import TemplateRepository
@@ -66,7 +68,7 @@ def _run(
         transcript = TranscriptRow(
             recording_id=rec.id,
             original_text=result.text,
-            text=result.text,
+            text=unicodedata.normalize("NFC", result.text),  # 근거 위치의 기준이 되는 글
             model=result.model,
             language=result.language,
         )
@@ -77,10 +79,11 @@ def _run(
     _set_status(s, rec, RecordingStatus.CLASSIFYING)
     items = classifier.classify(transcript.text, template, rec.target_section)
 
-    # 3) 일지에 바로 저장 (근거 검증은 12/22에 여기 붙는다)
+    # 3) 근거를 검증해 일지에 바로 저장 (근거가 없어도 넣고 경고만 붙인다)
     journal = journal_repo.get(rec.journal_id)
     for it in items:
-        journal.add_ai_item(it.section_key, it.content, it.evidence_quote, rec.id)
+        evidence = verify_evidence(it.evidence_quote, transcript.text)
+        journal.add_ai_item(it.section_key, it.content, evidence, rec.id)
     journal_repo.save(journal)
     rec.status = RecordingStatus.DONE.value
     rec.processed_at = datetime.now()

@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import TODAY
 from worklog.bootstrap import Container
+from worklog.journal.domain.ports import ClassifiedItem
 
 D = TODAY.isoformat()
 AUDIO = ("rec.webm", b"fake-audio-bytes", "audio/webm;codecs=opus")
@@ -114,3 +115,25 @@ def test_failed_recording_can_be_retried(client: TestClient, container: Containe
     assert client.post(f"/api/recordings/{rid}/retry").status_code == 202
     assert client.get(f"/api/journals/{D}/status").json()["recordings"][0]["status"] == "DONE"
     assert len(client.get(f"/api/journals/{D}").json()["items"]) == 4
+
+
+def test_item_without_evidence_is_kept_with_warning_until_acknowledged(
+    client: TestClient, container: Container
+) -> None:
+    class InventingClassifier:
+        def classify(self, transcript, template, target_section):
+            return [
+                ClassifiedItem("today_done", "버그 수정", "오늘은 로그인 API 버그를 고쳤어요."),
+                ClassifiedItem("today_done", "배포 완료", "배포까지 모두 끝냈습니다."),
+            ]
+
+    container.classifier = InventingClassifier()
+    client.get(f"/api/journals/{D}")
+    client.post(f"/api/journals/{D}/recordings", files={"file": AUDIO})
+    ok, bad = client.get(f"/api/journals/{D}").json()["items"]
+    assert ok["evidence_status"] == "VERIFIED"
+    assert bad["evidence_status"] == "NOT_FOUND" and not bad["evidence_acknowledged"]
+
+    client.patch(f"/api/journals/{D}/items", json={"ops": [{"op": "acknowledge", "id": bad["id"]}]})
+    _, bad = client.get(f"/api/journals/{D}").json()["items"]
+    assert bad["evidence_acknowledged"] and not bad["user_edited"]

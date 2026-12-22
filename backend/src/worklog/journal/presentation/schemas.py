@@ -18,6 +18,8 @@ class ItemOut(BaseModel):
     source: Literal["AI", "USER"]
     user_edited: bool
     evidence_quote: str | None
+    evidence_status: Literal["VERIFIED", "FUZZY", "NOT_FOUND"] | None
+    evidence_acknowledged: bool
     recording_id: int | None
 
 
@@ -42,7 +44,7 @@ class StatusOut(BaseModel):
 
 
 class ItemOpIn(BaseModel):
-    op: Literal["add", "update", "move", "delete"]
+    op: Literal["add", "update", "move", "delete", "acknowledge"]
     id: int | None = None
     section_key: str | None = None
     content: str | None = Field(default=None, max_length=2000)

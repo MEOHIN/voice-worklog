@@ -4,12 +4,14 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -46,6 +48,13 @@ class JournalItemRow(Base):
     source: Mapped[str] = mapped_column(String(20))
     user_edited: Mapped[bool] = mapped_column(Boolean, default=False)
     evidence_quote: Mapped[str | None] = mapped_column(Text)
+    evidence_status: Mapped[str | None] = mapped_column(String(10))
+    evidence_score: Mapped[float | None] = mapped_column(Float)
+    evidence_start: Mapped[int | None] = mapped_column(Integer)
+    evidence_end: Mapped[int | None] = mapped_column(Integer)
+    evidence_acknowledged: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
     recording_id: Mapped[int | None] = mapped_column(ForeignKey("recordings.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

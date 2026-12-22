@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from worklog.journal.domain.evidence import Evidence, EvidenceStatus
 from worklog.journal.domain.journal import (
     ItemSource,
     Journal,
@@ -13,6 +14,18 @@ from worklog.journal.domain.journal import (
 )
 from worklog.journal.infrastructure.orm import JournalItemRow, JournalRow
 from worklog.template.infrastructure.repository import TemplateRepository
+
+
+def _evidence(r: JournalItemRow) -> Evidence | None:
+    if r.evidence_quote is None or r.evidence_status is None:
+        return None
+    return Evidence(
+        quote=r.evidence_quote,
+        status=EvidenceStatus(r.evidence_status),
+        score=r.evidence_score or 0,
+        start=r.evidence_start,
+        end=r.evidence_end,
+    )
 
 
 class JournalRepository:
@@ -52,7 +65,8 @@ class JournalRepository:
                     content=r.content,
                     position=r.position,
                     source=ItemSource(r.source),
-                    evidence_quote=r.evidence_quote,
+                    evidence=_evidence(r),
+                    evidence_acknowledged=r.evidence_acknowledged,
                     recording_id=r.recording_id,
                     user_edited=r.user_edited,
                 )
@@ -96,7 +110,13 @@ class JournalRepository:
             r.position = item.position
             r.source = item.source.value
             r.user_edited = item.user_edited
-            r.evidence_quote = item.evidence_quote
+            ev = item.evidence
+            r.evidence_quote = ev.quote if ev else None
+            r.evidence_status = ev.status.value if ev else None
+            r.evidence_score = ev.score if ev else None
+            r.evidence_start = ev.start if ev else None
+            r.evidence_end = ev.end if ev else None
+            r.evidence_acknowledged = item.evidence_acknowledged
             r.recording_id = item.recording_id
             if item.id is None:
                 self.s.flush()

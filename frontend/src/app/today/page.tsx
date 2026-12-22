@@ -132,6 +132,7 @@ export default function TodayPage() {
             onEdit={(id, content) => patch([{ op: "update", id, content }])}
             onMove={(id, section_key) => patch([{ op: "move", id, section_key }])}
             onDelete={(id) => patch([{ op: "delete", id }])}
+            onAcknowledge={(id) => patch([{ op: "acknowledge", id }])}
             onAdd={(section_key, content) => patch([{ op: "add", section_key, content }])}
             onRetry={retry}
           />
