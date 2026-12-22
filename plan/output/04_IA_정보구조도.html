@@ -113,7 +113,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>3. 화면 정의</h2>
 <table>
 <tr><th>ID</th><th>화면 / URL</th><th>목적</th><th>주요 구성요소</th><th>주요 액션</th><th>API</th><th>구분</th></tr>
-<tr><td>S01</td><td>오늘<br><code>/today</code></td><td>매일 진입점. <b>녹음·확인·수정·마감을 한 화면에서</b></td><td>날짜 헤더(전날 미마감 알림), 녹음 바(칸 선택 칩: 오늘 할 일·진행 중·오늘 한 일·내일 할 일·자유 / 큰 녹음 버튼·경과 시간·입력 레벨, 시간대별 추천 칸), 4칸 보드(고른 칸만 펼침, 나머지는 "3건"처럼 접힘, 근거 없음이 있으면 ⚠ 개수. 항목·출처 배지·근거 배지), 자리표시 카드(처리 중), 받아 적은 말 패널(항목을 누를 때만), [오늘 일지 마감], 마감 확인 창</td><td>칸 고르고 녹음 → 정지(자동 업로드), 틀린 항목만 바로 수정·추가·삭제·칸 이동, 근거 없음 [확인], 진행 중 [완료], 받아 적은 말 수정 → [다시 정리](선택), 실패 시 [다시 시도], 마감, PDF 받기</td><td>GET journals/{date}, POST …/recordings, GET …/status, PATCH …/items, PUT recordings/{id}/transcript, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S01</td><td>오늘<br><code>/today</code></td><td>매일 진입점. <b>녹음·확인·수정·마감을 한 화면에서</b></td><td>날짜 헤더(전날 미마감 알림), 녹음 바(칸 선택 칩: 오늘 할 일·진행 중·오늘 한 일·내일 할 일·자유 / 큰 녹음 버튼·경과 시간·입력 레벨, 시간대별 추천 칸), 4칸 보드(모두 펼침, 칸마다 항목 수 표시. 고른 칸만 펼치기는 12/28에 결정. 항목·출처 배지·근거 배지), 자리표시 카드(처리 중), 받아 적은 말 패널(항목을 누를 때만), [오늘 일지 마감], 마감 확인 창</td><td>칸 고르고 녹음 → 정지(자동 업로드), 틀린 항목만 바로 수정·추가·삭제·칸 이동, 근거 없음 [확인], 진행 중 [완료], 받아 적은 말 수정 → [다시 정리](선택), 실패 시 [다시 시도], 마감, PDF 받기</td><td>GET journals/{date}, POST …/recordings, GET …/status, PATCH …/items, PUT recordings/{id}/transcript, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S02</td><td>지난 일지 편집<br><code>/journals/[date]/edit</code></td><td>지난 날짜 일지를 고칠 때만 사용</td><td>S01과 같은 4칸 보드 컴포넌트(녹음 바 없음), 받아 적은 말 패널, 녹음 재생<span class="tag opt">선택</span></td><td>항목 수정(자동 저장), 미마감이면 마감</td><td>GET journals/{date}, PATCH …/items, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S03</td><td>일지 목록<br><code>/journals</code></td><td>과거 일지 찾기</td><td>필터 바(기간·섹션·상태·키워드), 결과 표(날짜·상태·칸별 항목 수·검색어 미리보기), 페이지네이션</td><td>필터 적용·초기화, 행 클릭 → 상세</td><td>GET journals?from&amp;to&amp;q&amp;section&amp;status&amp;page</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S04</td><td>일지 상세<br><code>/journals/[date]</code></td><td>지난 일지 읽기·출력</td><td>4칸 읽기 보기, 메타(양식 버전·녹음 수·마감 시각), 이전/다음 이동</td><td>편집(→S02), PDF 다운로드, 받아 적은 말 보기</td><td>GET journals/{date}, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
@@ -131,10 +131,10 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <div class="wire">
   <div class="full"><b>2026-12-21 (월) · 작성 중</b>GNB · 날짜 · 상태 배지 · <span class="muted">(전날 미마감 시) "12/19 일지를 마감하지 않았어요 [마감하기]"</span></div>
   <div class="full"><b>녹음 바 (화면 상단 고정)</b>칸: [오늘 할 일] [진행 중] [<span style="font-weight:700">오늘 한 일✓</span>] [내일 할 일] [자유] · <span style="font-weight:700">[● 녹음]</span> 00:42 ▁▃▅▃▁ · <span class="muted">저녁에는 '오늘 한 일'과 '내일 할 일'을 말해 보세요</span></div>
-  <div><b>▸ 오늘 할 일 (3)</b><span class="muted">접힘 — 누르면 펼침</span></div>
-  <div><b>▸ 진행 중 (2)</b><span class="muted">접힘</span></div>
-  <div><b>▾ 오늘 한 일 (펼침 — 방금 고른 칸)</b>· 로그인 API 버그 수정 <span class="tag mvp">AI</span><span class="tag" style="background:#eaf4ee;color:#3d7a57">근거 ✓</span><br>· 검색 기능 개발 <span class="tag st3">진행 중에서 완료</span><br><span class="muted">▒▒▒▒▒▒▒▒ 정리하고 있어요… (자리표시 카드)</span><br>[+ 직접 추가]</div>
-  <div><b>▸ 내일 할 일 (1) ⚠1</b><span class="muted">제목에 ⚠1 표시 · 펼치면 "배포 일정 확정 ⚠ 근거 없음 [확인]"</span></div>
+  <div><b>오늘 할 일 (3)</b><br><span class="muted">항목 3건 · [+ 직접 추가]</span></div>
+  <div><b>진행 중 (2)</b><br><span class="muted">항목 2건 · [+ 직접 추가]</span></div>
+  <div><b>오늘 한 일 (방금 고른 칸)</b><br>· 로그인 API 버그 수정 <span class="tag mvp">AI</span><span class="tag" style="background:#eaf4ee;color:#3d7a57">근거 ✓</span><br>· 검색 기능 개발 <span class="tag st3">진행 중에서 완료</span><br><span class="muted">▒▒▒▒▒▒▒▒ 정리하고 있어요… (자리표시 카드)</span><br>[+ 직접 추가]</div>
+  <div><b>내일 할 일 (1)</b><br>· 배포 일정 확정 <span class="muted">⚠ 근거 없음 [확인]</span><br>[+ 직접 추가]</div>
   <div class="full"><b>받아 적은 말 (항목을 눌렀을 때만 펼침)</b>"오늘은 아침에 <mark>로그인 API 버그 고쳤고</mark> 오후에는…" · [고치기] → [다시 정리](선택)</div>
   <div class="full"><b>하단</b>모든 변경은 자동 저장됨 ✓ · [PDF] · <span style="font-weight:700">[오늘 일지 마감]</span></div>
   <div class="full"><b>마감 확인 창 (근거 없음 미확인 항목이 있을 때만)</b>"말한 내용에서 근거를 찾지 못한 항목이 1건 있어요: 배포 일정 확정" — [항목 보러 가기] [그대로 마감]</div>
