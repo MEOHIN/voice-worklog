@@ -24,6 +24,7 @@ class JournalStatus(StrEnum):
 class ItemSource(StrEnum):
     AI = "AI"
     USER = "USER"
+    CARRIED_OVER = "CARRIED_OVER"  # 직전 마감 일지에서 이월
 
 
 class UnknownSection(DomainError):
@@ -54,6 +55,7 @@ class JournalItem:
     evidence_acknowledged: bool = False  # 사용자가 확인했거나 내용을 고침
     recording_id: int | None = None
     user_edited: bool = False
+    carried_from_item_id: int | None = None
     completed_at: datetime | None = None  # '진행 중'에서 완료한 시각. 있으면 이월하지 않는다
 
     @property
@@ -117,6 +119,12 @@ class Journal:
             source=ItemSource.USER,
         )
         self.items.append(item)
+        return item
+
+    def add_carried_item(self, section_key: str, content: str, from_item_id: int) -> JournalItem:
+        item = self.add_user_item(section_key, content)
+        item.source = ItemSource.CARRIED_OVER
+        item.carried_from_item_id = from_item_id
         return item
 
     def edit_item(self, item_id: int, content: str) -> None:

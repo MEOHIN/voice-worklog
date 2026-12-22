@@ -84,6 +84,11 @@ export function ItemCard({
           “{item.evidence_quote}”
         </p>
       )}
+      {item.source === "CARRIED_OVER" && (
+        <span className="mt-1 inline-block rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">
+          이월
+        </span>
+      )}
       {item.completed_at && (
         <p className="mt-1 text-xs text-blue-700">진행 중에서 완료</p>
       )}

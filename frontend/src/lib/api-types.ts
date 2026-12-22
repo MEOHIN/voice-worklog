@@ -227,7 +227,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "AI" | "USER";
+            source: "AI" | "USER" | "CARRIED_OVER";
             /** User Edited */
             user_edited: boolean;
             /** Evidence Quote */

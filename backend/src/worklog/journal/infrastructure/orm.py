@@ -38,7 +38,11 @@ class JournalRow(Base):
 
 class JournalItemRow(Base):
     __tablename__ = "journal_items"
-    __table_args__ = (Index("ix_journal_items_journal_section", "journal_id", "section_key"),)
+    __table_args__ = (
+        Index("ix_journal_items_journal_section", "journal_id", "section_key"),
+        # 같은 원본은 한 번만 이월한다
+        Index("ux_journal_items_carried_from", "carried_from_item_id", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     journal_id: Mapped[int] = mapped_column(ForeignKey("journals.id", ondelete="CASCADE"))
@@ -54,6 +58,9 @@ class JournalItemRow(Base):
     evidence_end: Mapped[int | None] = mapped_column(Integer)
     evidence_acknowledged: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
+    )
+    carried_from_item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("journal_items.id", name="fk_journal_items_carried_from", ondelete="SET NULL")
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     recording_id: Mapped[int | None] = mapped_column(ForeignKey("recordings.id"))

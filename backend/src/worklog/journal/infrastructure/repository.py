@@ -1,8 +1,9 @@
 """Journal 애그리거트를 통째로 읽고 저장한다 (저장소는 애그리거트 루트 단위)."""
 
 from datetime import date
+from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from worklog.journal.domain.evidence import Evidence, EvidenceStatus
@@ -14,6 +15,10 @@ from worklog.journal.domain.journal import (
 )
 from worklog.journal.infrastructure.orm import JournalItemRow, JournalRow
 from worklog.template.infrastructure.repository import TemplateRepository
+
+CARRY_OVER_SQL = text(
+    (Path(__file__).parent / "sql" / "find_carry_over_source.sql").read_text(encoding="utf-8")
+).bindparams(bindparam("today", type_=Date), bindparam("from_sections", expanding=True))
 
 
 def _evidence(r: JournalItemRow) -> Evidence | None:
@@ -56,6 +61,15 @@ class JournalRepository:
             )
         )
 
+    def find_carry_over_source(
+        self, today: date, from_sections: list[str], user_id: int = 1
+    ) -> list[tuple[int, str, str]]:
+        """이월할 항목의 (id, 칸, 내용)."""
+        rows = self.s.execute(
+            CARRY_OVER_SQL, {"user_id": user_id, "today": today, "from_sections": from_sections}
+        )
+        return [(r.id, r.section_key, r.content) for r in rows]
+
     def _to_domain(self, row: JournalRow) -> Journal:
         template = TemplateRepository(self.s).get(row.template_code, row.template_version)
         item_rows = self.s.scalars(
@@ -84,6 +98,7 @@ class JournalRepository:
                     recording_id=r.recording_id,
                     user_edited=r.user_edited,
                     completed_at=r.completed_at,
+                    carried_from_item_id=r.carried_from_item_id,
                 )
                 for r in item_rows
             ],
@@ -135,6 +150,7 @@ class JournalRepository:
             r.evidence_acknowledged = item.evidence_acknowledged
             r.recording_id = item.recording_id
             r.completed_at = item.completed_at
+            r.carried_from_item_id = item.carried_from_item_id
             if item.id is None:
                 self.s.flush()
                 item.id = r.id

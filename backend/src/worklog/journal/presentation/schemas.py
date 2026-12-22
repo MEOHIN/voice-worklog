@@ -15,7 +15,7 @@ class ItemOut(BaseModel):
     section_key: str
     content: str
     position: int
-    source: Literal["AI", "USER"]
+    source: Literal["AI", "USER", "CARRIED_OVER"]
     user_edited: bool
     evidence_quote: str | None
     evidence_status: Literal["VERIFIED", "FUZZY", "NOT_FOUND"] | None

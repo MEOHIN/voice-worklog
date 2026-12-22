@@ -519,7 +519,8 @@
             "type": "string",
             "enum": [
               "AI",
-              "USER"
+              "USER",
+              "CARRIED_OVER"
             ],
             "title": "Source"
           },

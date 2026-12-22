@@ -101,9 +101,13 @@ def patch_items(journal_date: date, body: PatchItemsIn, session: SessionDep) -> 
 
 
 @router.post("/journals/{journal_date}/close", response_model=JournalOut)
-def post_close(journal_date: date, body: CloseIn, session: SessionDep) -> JournalOut:
+def post_close(
+    journal_date: date, body: CloseIn, session: SessionDep, today: TodayDep
+) -> JournalOut:
     """마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다."""
-    return _journal_out(session, close_journal(session, journal_date, body.confirm_unverified))
+    return _journal_out(
+        session, close_journal(session, journal_date, body.confirm_unverified, today)
+    )
 
 
 @router.post(

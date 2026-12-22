@@ -1,12 +1,11 @@
-"""날짜의 일지를 연다. 오늘 일지가 없으면 기본 양식으로 새로 만든다.
-
-이월(직전 마감 일지에서 가져오기)은 12/22에 여기에 붙인다.
-"""
+"""날짜의 일지를 연다. 오늘 일지가 없으면 기본 양식으로 새로 만들고 이월을 적용한다."""
 
 from datetime import date
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from worklog.journal.application.carry_over import carry_over
 from worklog.journal.domain.journal import Journal
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.shared.domain.errors import NotFound
@@ -27,6 +26,14 @@ def get_or_create_journal(session: Session, journal_date: date, today: date) -> 
         template_version=template.version,
         section_keys=tuple(template.section_keys()),
     )
-    repo.save(journal)
-    session.commit()
+    try:
+        repo.save(journal)
+        carry_over(repo, journal, template)
+        session.commit()
+    except IntegrityError:  # 같은 순간의 다른 요청이 먼저 만들었다
+        session.rollback()
+        existing = repo.get_by_date(journal_date)
+        if existing is None:
+            raise
+        return existing
     return journal
