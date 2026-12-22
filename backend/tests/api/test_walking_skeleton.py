@@ -1,4 +1,7 @@
-"""걷는 뼈대 전체 흐름: 일지 열기 → 녹음 업로드 → (Fake) 받아 적기·분류 → 항목 저장 → 수정."""
+"""워킹 스켈레톤(Walking Skeleton) 전체 흐름.
+
+일지 열기 → 녹음 업로드 → (Fake) 받아 적기·분류 → 항목 저장 → 수정.
+"""
 
 from fastapi.testclient import TestClient
 

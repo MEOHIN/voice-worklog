@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_DIR / "data"
     database_url: str = ""  # 비워 두면 data_dir/worklog.db
 
-    # 어댑터 선택: 걷는 뼈대는 fake, 실제 API는 12/22에 연결
+    # 어댑터 선택: 워킹 스켈레톤(Walking Skeleton)은 fake, 실제 API는 12/22에 연결
     stt_provider: Literal["fake", "openai"] = "fake"
     classifier_provider: Literal["fake", "claude"] = "fake"
 
