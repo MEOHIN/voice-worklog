@@ -1,5 +1,7 @@
 # 음성 업무일지 (voice-worklog)
 
+[![CI](https://github.com/MEOHIN/voice-worklog/actions/workflows/ci.yml/badge.svg)](https://github.com/MEOHIN/voice-worklog/actions/workflows/ci.yml)
+
 말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 업무일지 양식(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)에 자동으로 채워 주는 도구입니다.
 
 > 현재 단계: **MVP 완성** (2026-12-29) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 자동 이월 → 지난 일지 보기·검색 → PDF까지 연결됨
@@ -55,6 +57,8 @@ npm run dev
 cd backend && uv run pytest && uv run ruff check .
 cd frontend && npm run typecheck && npm run lint
 ```
+
+`main`에 푸시하거나 PR을 올리면 GitHub Actions가 같은 검사와 배포용 빌드를 자동으로 돌립니다. 가짜 STT·LLM을 쓰므로 API 키가 필요 없습니다.
 
 ## 핵심 흐름
 

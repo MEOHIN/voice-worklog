@@ -71,7 +71,7 @@ tr.l4 td{color:#3b424a;font-size:13.5px}
 <tr class="l3"><td class="code">1.2.2</td><td class="name"><span class="g">│ ├─</span> 구조화 로깅</td><td>structlog JSON, request_id 미들웨어, 백그라운드 작업 journal_id 컨텍스트</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">1.2.3</td><td class="name"><span class="g">│ ├─</span> 오류 응답 규격</td><td>도메인 오류 → 오류 코드·메시지·request_id JSON</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">1.2.4</td><td class="name"><span class="g">│ ├─</span> 계층 규칙 검사</td><td>import-linter 계약(domain의 외부 의존 금지)</td><td><span class="tag opt">선택</span></td></tr>
-<tr class="l3"><td class="code">1.2.5</td><td class="name"><span class="g">│ └─</span> CI</td><td>GitHub Actions: ruff → import-linter → pytest(live 제외) → tsc</td><td><span class="tag opt">선택</span></td></tr>
+<tr class="l3"><td class="code">1.2.5</td><td class="name"><span class="g">│ └─</span> CI</td><td>GitHub Actions: ruff → pytest → API 명세·타입 일치 → eslint → tsc → build (12/29 추가)</td><td><span class="tag opt">선택</span></td></tr>
 <tr class="l2"><td class="code">1.3</td><td class="name"><span class="g">└─</span> 데이터 기반</td><td>DB 생성·변경 이력 관리</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">1.3.1</td><td class="name"><span class="g">  ├─</span> DB 연결·세션</td><td>SQLite, SQLAlchemy 2.0, 작업 단위(트랜잭션)</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">1.3.2</td><td class="name"><span class="g">  ├─</span> 마이그레이션</td><td>Alembic 스키마(6개 테이블)</td><td><span class="tag mvp">MVP</span></td></tr>
