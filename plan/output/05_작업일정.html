@@ -52,7 +52,7 @@ ul.check.done-list li:before{content:none}
 <main>
 <header class="doc">
   <h1>음성 업무일지 — 작업 일정</h1>
-  <p>2026-12-21 ~ 2026-12-29 (실제 작업 3일: 12/21, 12/22, 12/29) · 진행 방식: 워킹 스켈레톤(Walking Skeleton) → 단계적 교체 (ADR-012) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v1.1 · 2026-12-29 (<b>MVP 완료</b>, 이후 개선까지 반영)</p>
+  <p>2026-12-21 ~ 2026-12-29 (실제 작업 3일: 12/21, 12/22, 12/29) · 진행 방식: 워킹 스켈레톤(Walking Skeleton) → 단계적 교체 (ADR-012) · 개발은 Claude, 확인·결정·실사용은 사용자 · 문서 버전 v1.2 · 2026-12-29 (<b>MVP 완료</b>, 이후 개선까지 반영)</p>
 </header>
 
 <section>
@@ -64,7 +64,7 @@ ul.check.done-list li:before{content:none}
   <div class="half"><b>12/28 (월)</b>작업 없음<br>12/29로 옮김</div>
   <div class="full"><b>12/29 (화)</b>종일<br>찾기 · PDF · 마무리 · 개선 · 자동 배포 ✅</div>
 </div>
-<div class="note"><b>현재 상황 (2026-12-29): MVP 완료, 남은 필수 작업 없음.</b> 녹음 → 자동 채움 → 수정 → 자동 이월 → 검색 → PDF가 동작하고, 폰에서도 쓸 수 있습니다. <code>main</code>에 푸시하면 CI를 거쳐 폰용 서버에 자동으로 반영됩니다. 테스트 65개 통과. <a href="https://youtu.be/VXAvOU0977o">데모 영상(89초)</a>으로 동작을 볼 수 있습니다. 하지 않은 항목은 5절에 있습니다.</div>
+<div class="note"><b>현재 상황 (2026-12-29): MVP 완료, 남은 필수 작업 없음.</b> 녹음 → 자동 채움 → 수정 → 자동 이월 → 검색 → PDF가 동작하고, 폰에서도 쓸 수 있습니다. <code>main</code>에 푸시하면 CI를 거쳐 폰용 서버에 자동으로 반영됩니다. 테스트 65개 통과. <a href="https://youtu.be/VXAvOU0977o">데모 영상(89초)</a>으로 동작을, <a href="https://blog.naver.com/PostList.naver?blogId=meohin&amp;categoryNo=93&amp;from=postList">개발 기록 블로그(12편)</a>에서 고민한 과정을 볼 수 있습니다. 하지 않은 항목은 5절에 있습니다.</div>
 <p class="muted">파란 칸은 작업한 날, 점선 칸은 계획했지만 작업하지 않은 날입니다. 12/20과 12/28은 작업하지 못했고, 12/28 작업은 12/29에 함께 끝냈습니다.</p>
 <p class="muted">v0.1(2026-12-18)과의 차이: 층별 진행(12/21 백엔드 전체 → 12/22 화면 전체)에서 워킹 스켈레톤(Walking Skeleton) 방식으로 바꿨고, 남은 작업일이 4.5일에서 약 3.3일로 줄었습니다. v1.0에서는 계획을 실제 결과로 바꿨고, v1.1에서는 MVP 이후 개선을 더했습니다.</p>
 </section>
@@ -204,11 +204,11 @@ ul.check.done-list li:before{content:none}
         <li>✅ CI: 푸시할 때마다 테스트·규칙·타입·빌드 검사 (1.2.5, <code>9a35e83</code>)</li>
         <li>✅ 자동 배포: CI를 통과한 <code>main</code>을 폰용 서버에 반영, 실패하면 이전 버전으로 되돌림 (<code>84bfe7c</code>)</li>
         <li>✅ 이월된 일을 다시 말하면 중복 없이 그 항목에 합침. 실제 AI로 8가지 상황을 두 번씩 확인 (<code>83252f8</code>)</li>
-        <li>✅ README에 저작권 표시와 데모 영상 추가 (<code>439a83c</code>, <code>f6255b5</code>)</li>
+        <li>✅ README에 저작권 표시, 데모 영상, 개발 기록 블로그 링크 추가 (<code>439a83c</code>, <code>f6255b5</code>, <code>ef4696d</code>)</li>
       </ul>
     </div>
     <div>
-      <div class="box user"><b>사용자</b>✅ 최종 확인: 폰용 서버에서 녹음(항목 3개, 6.6초) → 마감 → PDF · ✅ 공개 저장소 README 검토 · ✅ 폰에서 순서 바꾸기 확인 · ✅ 데모 영상 공개</div>
+      <div class="box user"><b>사용자</b>✅ 최종 확인: 폰용 서버에서 녹음(항목 3개, 6.6초) → 마감 → PDF · ✅ 공개 저장소 README 검토 · ✅ 폰에서 순서 바꾸기 확인 · ✅ 데모 영상 공개 · ✅ 개발 기록 블로그 #01~#12 발행</div>
       <div class="box done" style="margin-top:8px"><b>완료 기준</b>✅ 핵심 흐름(녹음 → 자동 채움 → 수정 → 이월 → PDF) 동작 · ✅ 테스트 통과(MVP 완료 때 53개, 개선 뒤 65개) · ✅ CI 통과 뒤 폰용 서버에 자동 반영되는 것 확인 · ⚠️ README만 보고 실행: 같은 PC의 빈 폴더에서 확인, 다른 PC에서는 해 보지 않음(CI가 새 Linux 환경에서 설치·테스트·빌드는 매번 확인)</div>
     </div>
   </div>
