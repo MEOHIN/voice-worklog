@@ -34,11 +34,14 @@ function PendingCard({ status }: { status: string }) {
   );
 }
 
-function FailedCard({ onRetry }: { onRetry: () => void }) {
+function FailedCard({ reason, onRetry }: { reason: string | null; onRetry: () => void }) {
   return (
     <li className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-      정리하지 못했어요
-      <button type="button" className="font-semibold underline" onClick={onRetry}>
+      <span>
+        정리하지 못했어요
+        {reason && <span className="block text-xs">{reason}</span>}
+      </span>
+      <button type="button" className="ml-3 shrink-0 font-semibold underline" onClick={onRetry}>
         다시 시도
       </button>
     </li>
@@ -78,7 +81,7 @@ export function SectionBoard(props: Props) {
         .filter((r) => r.status === "FAILED")
         .map((r) => (
           <ul key={r.id}>
-            <FailedCard onRetry={() => props.onRetry(r.id)} />
+            <FailedCard reason={r.error_message} onRetry={() => props.onRetry(r.id)} />
           </ul>
         ))}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -112,7 +115,11 @@ export function SectionBoard(props: Props) {
                 {recs
                   .filter((r) => r.status === "FAILED")
                   .map((r) => (
-                    <FailedCard key={r.id} onRetry={() => props.onRetry(r.id)} />
+                    <FailedCard
+                      key={r.id}
+                      reason={r.error_message}
+                      onRetry={() => props.onRetry(r.id)}
+                    />
                   ))}
               </ul>
               {!readOnly && (

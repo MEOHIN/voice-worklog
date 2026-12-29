@@ -3,11 +3,12 @@
 녹음마다 상태를 남기므로 화면은 상태 조회로 진행을 보고, 실패하면 그 녹음만 다시 처리할 수 있다.
 """
 
-import logging
+import time
 import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 
+import structlog
 from sqlalchemy.orm import Session
 
 from worklog.journal.domain.evidence_verifier import verify_evidence
@@ -18,7 +19,7 @@ from worklog.transcription.domain.ports import AudioStorage, SpeechToText
 from worklog.transcription.domain.recording import RecordingStatus
 from worklog.transcription.infrastructure.orm import RecordingRow, TranscriptRow
 
-log = logging.getLogger(__name__)
+log = structlog.get_logger()
 
 
 def process_recording(
@@ -28,12 +29,21 @@ def process_recording(
     classifier: JournalClassifier,
     storage: AudioStorage,
 ) -> None:
-    with session_factory() as s:
+    with (
+        structlog.contextvars.bound_contextvars(recording_id=recording_id),
+        session_factory() as s,
+    ):
         rec = s.get_one(RecordingRow, recording_id)
+        started = time.perf_counter()
         try:
             _run(s, rec, stt, classifier, storage)
+            log.info(
+                "recording_done",
+                journal_id=rec.journal_id,
+                duration_ms=round((time.perf_counter() - started) * 1000),
+            )
         except Exception as exc:  # 어떤 실패든 그 녹음만 FAILED로 남긴다
-            log.exception("recording %s failed", recording_id)
+            log.exception("recording_failed", error_code=type(exc).__name__)
             s.rollback()
             rec = s.get_one(RecordingRow, recording_id)
             rec.status = RecordingStatus.FAILED.value

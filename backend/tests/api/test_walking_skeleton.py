@@ -53,7 +53,12 @@ def test_recording_with_section_fills_that_section(client: TestClient) -> None:
     # TestClient는 응답 뒤 백그라운드 작업까지 끝낸다
     status = client.get(f"/api/journals/{D}/status").json()
     assert status["recordings"] == [
-        {"id": r.json()["recording_id"], "status": "DONE", "section": "today_done"}
+        {
+            "id": r.json()["recording_id"],
+            "status": "DONE",
+            "section": "today_done",
+            "error_message": None,
+        }
     ]
 
     items = client.get(f"/api/journals/{D}").json()["items"]

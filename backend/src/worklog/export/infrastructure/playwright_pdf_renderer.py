@@ -1,12 +1,11 @@
 """Chromium(Playwright)으로 HTML을 A4 PDF로 바꾼다."""
 
-import logging
-
+import structlog
 from playwright.sync_api import Error, sync_playwright
 
 from worklog.export.domain.ports import PdfRenderFailed
 
-log = logging.getLogger(__name__)
+log = structlog.get_logger()
 
 FOOTER = (
     '<div style="width:100%;text-align:center;font-size:8pt;color:#8c959f">'
@@ -30,7 +29,7 @@ class PlaywrightPdfRenderer:
                     footer_template=FOOTER,
                 )
         except Error as e:
-            log.exception("PDF를 만들지 못함")
+            log.exception("pdf_failed")
             raise PdfRenderFailed(
                 "PDF를 만들지 못했어요. 서버에 Chromium이 설치되어 있는지 확인해 주세요."
             ) from e

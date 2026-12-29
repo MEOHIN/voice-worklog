@@ -2,7 +2,7 @@
 
 말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 업무일지 양식(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)에 자동으로 채워 주는 도구입니다.
 
-> 현재 단계: **핵심 흐름 완성** (2026-12-29) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 마감 → 이월 → 지난 일지 보기·검색 → PDF까지 연결됨
+> 현재 단계: **MVP 완성** (2026-12-29) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 마감 → 이월 → 지난 일지 보기·검색 → PDF까지 연결됨
 
 ## 실행 방법 (Windows 기준)
 
@@ -65,9 +65,9 @@ cd frontend && npm run typecheck && npm run lint
 - 양식은 코드에 고정하지 않고 **데이터(JSON)**로 정의
 - 외부 서비스(STT·LLM·PDF)는 **Port/Adapter**로 감싸 교체 가능하게
 - "말하지 않은 내용은 넣지 않는다" — 프롬프트만이 아니라 **서버 검증 코드**로 보장
-- 결정은 ADR로, 실험은 리포트로 저장소에 남김
+- 결정은 ADR로 저장소에 남김
 
-## 기술 스택 (예정)
+## 기술 스택
 
 Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · OpenAI `gpt-transcribe`(STT) · Claude Opus 5.5(분류) · Playwright(PDF)
 
@@ -80,6 +80,7 @@ Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · O
 | [`plan/output/03_기능구조도_WBS.html`](plan/output/03_기능구조도_WBS.html) | 기능 구조(WBS, 4단계) |
 | [`plan/output/04_IA_정보구조도.html`](plan/output/04_IA_정보구조도.html) | 사이트맵, 화면 정의, 사용자 흐름 |
 | [`plan/output/05_작업일정.html`](plan/output/05_작업일정.html) | 날짜별 작업 계획 |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | 화면 안내별 할 일, 로그 보는 법, 겪은 문제와 해결 |
 | [`plan/기획.md`](plan/기획.md) | 원본 기획 |
 
 HTML 문서는 저장소를 내려받아 브라우저로 열어 보세요.
@@ -87,4 +88,4 @@ HTML 문서는 저장소를 내려받아 브라우저로 열어 보세요.
 ## 개인정보와 외부 전송
 
 - 오디오는 OpenAI로, 받아 적은 텍스트와 양식 정의는 Anthropic으로 전송됩니다.
-- DB·오디오 원본·PDF는 로컬에만 저장합니다. API 키는 `backend/.env`에만 둡니다(Git 제외).
+- DB와 오디오 원본은 로컬에만 저장합니다. 로그에는 말한 내용과 검색어를 남기지 않습니다. API 키는 `backend/.env`에만 둡니다(Git 제외).

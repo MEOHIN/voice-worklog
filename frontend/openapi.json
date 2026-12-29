@@ -1097,13 +1097,25 @@
               }
             ],
             "title": "Section"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
           }
         },
         "type": "object",
         "required": [
           "id",
           "status",
-          "section"
+          "section",
+          "error_message"
         ],
         "title": "RecordingOut"
       },

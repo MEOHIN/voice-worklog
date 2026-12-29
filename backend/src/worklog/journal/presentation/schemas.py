@@ -30,6 +30,7 @@ class RecordingOut(BaseModel):
     id: int
     status: RecordingStatusLiteral
     section: str | None
+    error_message: str | None  # 실패한 이유. 사용자가 할 수 있는 일이 있을 때만
 
 
 class JournalOut(BaseModel):

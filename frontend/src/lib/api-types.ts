@@ -401,6 +401,8 @@ export interface components {
             status: "UPLOADED" | "TRANSCRIBING" | "CLASSIFYING" | "DONE" | "FAILED";
             /** Section */
             section: string | null;
+            /** Error Message */
+            error_message: string | null;
         };
         /** SectionCountOut */
         SectionCountOut: {

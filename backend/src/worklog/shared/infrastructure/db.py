@@ -11,7 +11,8 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str) -> Engine:
-    engine = create_engine(url, connect_args={"check_same_thread": False})
+    # hide_parameters: DB 오류 로그에 일지 내용이 섞이지 않게 한다
+    engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(dbapi_conn, _record):  # 외래 키 검사를 켠다 (SQLite 기본값은 꺼짐)

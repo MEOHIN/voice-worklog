@@ -137,7 +137,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
   <rect x="295" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
   <text x="345" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">SQLite</text>
   <text x="345" y="426" font-size="11" text-anchor="middle" fill="#5b636e">worklog.db</text>
-  <text x="345" y="441" font-size="11" text-anchor="middle" fill="#5b636e">FTS5 검색</text>
+  <text x="345" y="441" font-size="11" text-anchor="middle" fill="#5b636e">키워드 검색</text>
   <rect x="408" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
   <text x="458" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">파일 저장소</text>
   <text x="458" y="426" font-size="11" text-anchor="middle" fill="#5b636e">data/audio</text>
@@ -148,7 +148,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
   <text x="571" y="441" font-size="11" text-anchor="middle" fill="#5b636e">HTML→PDF</text>
   <rect x="634" y="380" width="100" height="78" rx="6" fill="#eaf4ee" stroke="#3d7a57"/>
   <text x="684" y="408" font-size="13" font-weight="700" text-anchor="middle" fill="#3d7a57">로그</text>
-  <text x="684" y="426" font-size="11" text-anchor="middle" fill="#5b636e">logs/app.jsonl</text>
+  <text x="684" y="426" font-size="11" text-anchor="middle" fill="#5b636e">JSON 로그</text>
   <text x="684" y="441" font-size="11" text-anchor="middle" fill="#5b636e">llm_calls 테이블</text>
   <line x1="345" y1="326" x2="345" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
   <line x1="458" y1="326" x2="458" y2="378" stroke="#1f2328" marker-end="url(#ar)"/>
@@ -266,8 +266,8 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>Jinja2 · Playwright(Python)</td><td>PDF 출력</td></tr>
 <tr><td>structlog</td><td>JSON 구조화 로그</td></tr>
 <tr><td>uv</td><td>패키지·가상환경 관리</td></tr>
-<tr><td rowspan="2">데이터</td><td>SQLite 3 (FTS5 trigram은 선택)</td><td>일지 저장·키워드 검색(MVP는 LIKE, 시간이 남으면 FTS5 trigram — 2026-12-21 일정 축소)</td></tr>
-<tr><td>로컬 파일시스템</td><td>오디오 원본, PDF</td></tr>
+<tr><td rowspan="2">데이터</td><td>SQLite 3</td><td>일지 저장·키워드 검색(LIKE. 항목 25,000개, 약 10년치에서 50ms 이하라 FTS5는 쓰지 않음 — 2026-12-29 측정)</td></tr>
+<tr><td>로컬 파일시스템</td><td>오디오 원본 (PDF는 요청할 때 만들고 저장하지 않음)</td></tr>
 <tr><td rowspan="2">품질</td><td>pytest · pytest-asyncio · httpx</td><td>단위·통합·API 테스트</td></tr>
 <tr><td>ruff · import-linter · GitHub Actions <span class="tag t-opt">선택</span></td><td>린트, 계층 의존성 규칙 검사, CI</td></tr>
 </table>
@@ -299,7 +299,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>개인정보</td><td>MVP는 본인 데이터만. 외부 전송 범위(오디오→OpenAI, 텍스트→Anthropic)를 README에 명시. 복지기관 확장 시 이용자 정보 마스킹·로컬 STT 검토(ADR)</td></tr>
 <tr><td>비용</td><td>STT 하루 5분 ≈ $0.03, LLM 일지 1건 ≈ $0.03 → 월 약 $2 이하. <code>llm_calls</code>로 실제 비용 집계</td></tr>
 <tr><td>관찰 가능성</td><td>모든 요청에 <code>request_id</code>, 백그라운드 작업에 <code>journal_id</code>를 로그 컨텍스트로 부착 → 오류 재현 시 한 줄로 추적</td></tr>
-<tr><td>이식성</td><td>DB는 SQLAlchemy로 추상화(PostgreSQL 전환 대비). 단, FTS5 검색 쿼리는 SQLite 전용 → 저장소 어댑터 안에 격리</td></tr>
+<tr><td>이식성</td><td>DB는 SQLAlchemy로 추상화(PostgreSQL 전환 대비). 검색·이월 SQL은 저장소 어댑터 안에 격리</td></tr>
 </table>
 </section>
 
@@ -309,12 +309,12 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><th>계층</th><th>테스트 대상</th><th>방법</th></tr>
 <tr><td>도메인 단위</td><td>근거 검증(일치/유사/불일치), 이월 규칙(주말·공백일), 일지 상태 전이, 양식 JSON 검증</td><td>pytest, 외부 의존 없음</td></tr>
 <tr><td>애플리케이션</td><td>녹음→전사→분류→검증 유스케이스</td><td>Fake STT·Fake 분류기 어댑터 주입 (API 키·비용 0)</td></tr>
-<tr><td>인프라 통합</td><td>SQLite 저장소, 검색 SQL(FTS5), 이월 SQL, PDF 생성</td><td>임시 DB 파일, 생성된 PDF 텍스트 확인</td></tr>
+<tr><td>인프라 통합</td><td>SQLite 저장소, 검색 SQL, 이월 SQL, PDF 생성</td><td>임시 DB 파일, 생성된 PDF 텍스트 확인</td></tr>
 <tr><td>API</td><td>엔드포인트 정상·오류 응답</td><td>FastAPI TestClient(httpx)</td></tr>
 <tr><td>실제 외부 API</td><td>OpenAI·Claude 어댑터</td><td><code>@pytest.mark.live</code> — 수동 실행만, CI 제외</td></tr>
 <tr><td>평가(실험)</td><td>STT 정확도(CER), 분류 정확도, 근거 일치율 (Citations 비교는 2단계)</td><td>녹음 샘플 5개 + 정답 라벨 → 스크립트로 측정, 리포트 저장</td></tr>
 </table>
-<p><b>로그:</b> structlog JSON 한 줄 로그(<code>logs/app.jsonl</code>). 필드: <code>ts, level, event, request_id, journal_id, duration_ms, error_code</code>. 오류 재현 절차는 <code>docs/troubleshooting.md</code>에 사례별로 기록.</p>
+<p><b>로그:</b> structlog JSON 한 줄 로그를 표준 오류로 출력(폰용 서버는 <code>data/logs/</code>에 파일로 남음). 필드: <code>ts, level, event, request_id, recording_id, journal_id, duration_ms, error_code</code>. 말한 내용과 검색어는 남기지 않음. 오류 재현 절차는 <code>docs/troubleshooting.md</code>에 사례별로 기록.</p>
 <p><b>CI</b> <span class="tag t-opt">선택</span>: push·PR마다 <code>ruff check</code> → <code>lint-imports</code>(DDD 계층 규칙) → <code>pytest -m "not live"</code>. 프론트엔드는 <code>tsc --noEmit</code>, <code>npm run lint</code>. 배포 자동화는 범위 밖.</p>
 </section>
 

@@ -326,169 +326,44 @@ class DraftJournalFromRecording:
 <section id="tree">
 <h2>9. 프로젝트 폴더 구조</h2>
 <pre class="tree">
-<span class="d">voice-worklog/</span>
-├── README.md                          <span class="c"># 소개 · 설치 · 실행 · 사용법 · 외부 전송 데이터 안내</span>
-├── .gitignore                         <span class="c"># data/, .env, logs/, node_modules/ 등</span>
-├── Makefile                           <span class="c"># make dev / test / lint / seed</span>
-├── <span class="d">.github/workflows/</span>
-│   └── ci.yml                         <span class="c"># (선택) ruff · import-linter · pytest · tsc</span>
-├── <span class="d">docs/</span>
-│   ├── <span class="d">architecture/</span>                  <span class="c"># 시스템·소프트웨어 아키텍처, 기능구조도, IA</span>
-│   ├── <span class="d">adr/</span>
-│   │   ├── 0000-template.md
-│   │   ├── 0001-frontend-backend-split-nextjs-fastapi.md
-│   │   ├── 0003-stt-openai-gpt-transcribe.md
-│   │   ├── 0004-llm-claude-opus-5-5.md
-│   │   └── 0005-evidence-structured-output-vs-citations.md
-│   ├── <span class="d">experiments/</span>
-│   │   ├── stt-korean-cer.md             <span class="c"># STT 정확도 측정</span>
-│   │   └── citations-vs-structured.md    <span class="c"># 근거 확보 방식 비교</span>
-│   ├── troubleshooting.md              <span class="c"># 오류 재현·원인·해결 기록</span>
-│   └── <span class="d">blog/</span>                           <span class="c"># 블로그 초안</span>
-├── <span class="d">backend/</span>
-│   ├── pyproject.toml                  <span class="c"># uv · ruff · pytest · import-linter 설정</span>
-│   ├── .env.example
-│   ├── <span class="d">config/</span>user_terms.txt            <span class="c"># (선택) 사용자 추가 STT 용어 — 기본 목록은 양식 JSON의 stt_terms</span>
-│   ├── alembic.ini
-│   ├── <span class="d">migrations/</span>versions/
-│   ├── <span class="d">scripts/</span>
-│   │   ├── seed_templates.py
-│   │   └── eval_classifier.py          <span class="c"># 샘플 녹음으로 분류·근거 지표 측정</span>
-│   ├── <span class="d">src/worklog/</span>
-│   │   ├── main.py                     <span class="c"># FastAPI 앱 생성 · 라우터 등록 · 미들웨어</span>
-│   │   ├── bootstrap.py                <span class="c"># 어댑터 선택·의존성 조립</span>
-│   │   ├── config.py                   <span class="c"># pydantic-settings (.env)</span>
-│   │   ├── <span class="d">shared/</span>
-│   │   │   ├── <span class="d">domain/</span>                     <span class="c"># Entity, AggregateRoot, DomainEvent, DomainError, Clock</span>
-│   │   │   ├── <span class="d">infrastructure/</span>             <span class="c"># db.py(세션·UoW), logging.py(structlog), event_bus.py</span>
-│   │   │   └── <span class="d">presentation/</span>               <span class="c"># errors.py(오류 응답), middleware.py(request_id)</span>
-│   │   ├── <span class="d">template/</span>
-│   │   │   ├── <span class="d">domain/</span>
-│   │   │   │   ├── form_template.py       <span class="c"># FormTemplate, SectionDefinition</span>
-│   │   │   │   ├── schema_builder.py      <span class="c"># 양식 → LLM 출력 JSON 스키마</span>
-│   │   │   │   └── repository.py          <span class="c"># TemplateRepository (Port)</span>
-│   │   │   ├── <span class="d">application/</span>
-│   │   │   │   ├── queries.py             <span class="c"># ListTemplates, GetTemplate</span>
-│   │   │   │   └── draft_from_pdf.py      <span class="c"># (스트레치)</span>
-│   │   │   ├── <span class="d">infrastructure/</span>
-│   │   │   │   ├── sqlalchemy_repository.py
-│   │   │   │   ├── pdfplumber_extractor.py <span class="c"># (스트레치)</span>
-│   │   │   │   └── <span class="d">seeds/</span>daily_worklog.v1.json
-│   │   │   └── <span class="d">presentation/</span>
-│   │   │       ├── router.py
-│   │   │       └── schemas.py
-│   │   ├── <span class="d">transcription/</span>
-│   │   │   ├── <span class="d">domain/</span>
-│   │   │   │   ├── recording.py           <span class="c"># Recording, AudioFile, Transcript</span>
-│   │   │   │   ├── ports.py               <span class="c"># SpeechToText, AudioStorage</span>
-│   │   │   │   └── repository.py
-│   │   │   ├── <span class="d">application/</span>
-│   │   │   │   ├── upload_recording.py
-│   │   │   │   ├── transcribe_recording.py
-│   │   │   │   └── edit_transcript.py
-│   │   │   ├── <span class="d">infrastructure/</span>
-│   │   │   │   ├── openai_transcriber.py
-│   │   │   │   ├── fake_transcriber.py
-│   │   │   │   ├── local_audio_storage.py
-│   │   │   │   └── sqlalchemy_repository.py
-│   │   │   └── <span class="d">presentation/</span>
-│   │   │       ├── router.py
-│   │   │       └── schemas.py
-│   │   ├── <span class="d">journal/</span>                       <span class="c"># 핵심 도메인</span>
-│   │   │   ├── <span class="d">domain/</span>
-│   │   │   │   ├── journal.py             <span class="c"># Journal 애그리거트 · 상태 전이 · 불변식</span>
-│   │   │   │   ├── journal_item.py        <span class="c"># JournalItem, ItemSource</span>
-│   │   │   │   ├── evidence.py            <span class="c"># Evidence, EvidenceStatus</span>
-│   │   │   │   ├── values.py              <span class="c"># JournalDate, SectionKey, JournalStatus</span>
-│   │   │   │   ├── evidence_verifier.py   <span class="c"># 근거 검증 도메인 서비스</span>
-│   │   │   │   ├── carry_over.py          <span class="c"># CarryOverPolicy</span>
-│   │   │   │   ├── events.py              <span class="c"># JournalClosed</span>
-│   │   │   │   ├── ports.py               <span class="c"># JournalClassifier</span>
-│   │   │   │   └── repository.py          <span class="c"># JournalRepository (Port)</span>
-│   │   │   ├── <span class="d">application/</span>
-│   │   │   │   ├── get_or_create_journal.py
-│   │   │   │   ├── draft_journal.py       <span class="c"># 백그라운드: 전사→분류→검증</span>
-│   │   │   │   ├── reclassify_journal.py
-│   │   │   │   ├── update_items.py
-│   │   │   │   ├── save_journal.py
-│   │   │   │   ├── retry_failed.py
-│   │   │   │   ├── search_journals.py
-│   │   │   │   └── dto.py
-│   │   │   ├── <span class="d">infrastructure/</span>
-│   │   │   │   ├── claude_classifier.py
-│   │   │   │   ├── claude_citations_classifier.py <span class="c"># (2단계 실험)</span>
-│   │   │   │   ├── fake_classifier.py
-│   │   │   │   ├── <span class="d">prompts/</span>classify.v1.md
-│   │   │   │   ├── sqlalchemy_repository.py
-│   │   │   │   ├── orm.py                 <span class="c"># 테이블 매핑</span>
-│   │   │   │   ├── llm_call_log.py        <span class="c"># llm_calls 기록</span>
-│   │   │   │   └── <span class="d">sql/</span>
-│   │   │   │       ├── search_journals.sql     <span class="c"># FTS5 + 필터 (직접 작성)</span>
-│   │   │   │       └── find_carry_over_source.sql <span class="c"># 직전 마감 일지 조회</span>
-│   │   │   └── <span class="d">presentation/</span>
-│   │   │       ├── router.py
-│   │   │       └── schemas.py
-│   │   └── <span class="d">export/</span>
-│   │       ├── <span class="d">domain/</span>ports.py             <span class="c"># PdfRenderer</span>
-│   │       ├── <span class="d">application/</span>export_journal_pdf.py
-│   │       ├── <span class="d">infrastructure/</span>
-│   │       │   ├── playwright_pdf_renderer.py
-│   │       │   ├── <span class="d">templates/</span>journal.html.j2
-│   │       │   └── <span class="c">(글꼴은 PC에 설치된 맑은 고딕 등을 사용. 서버로 옮길 때 글꼴 파일 추가)</span>
-│   │       └── <span class="d">presentation/</span>router.py
-│   └── <span class="d">tests/</span>
-│       ├── conftest.py                 <span class="c"># 임시 DB · Fake 어댑터 · FixedClock</span>
-│       ├── <span class="d">fixtures/</span>
-│       │   ├── <span class="d">transcripts/</span>*.txt           <span class="c"># 샘플 전사본 + 정답 라벨 *.json</span>
-│       │   └── <span class="d">audio/</span>sample_01.webm
-│       ├── <span class="d">unit/</span>
-│       │   ├── journal/test_journal_state.py
-│       │   ├── journal/test_evidence_verifier.py
-│       │   ├── journal/test_carry_over.py
-│       │   └── template/test_schema_builder.py
-│       ├── <span class="d">integration/</span>
-│       │   ├── test_search_sql.py
-│       │   ├── test_carry_over_sql.py
-│       │   ├── test_draft_journal_flow.py
-│       │   └── test_pdf_export.py
-│       ├── <span class="d">api/</span>
-│       │   ├── test_journals_api.py
-│       │   └── test_recordings_api.py
-│       └── <span class="d">live/</span>                           <span class="c"># @pytest.mark.live — 실제 API, 수동 실행</span>
-│           ├── test_openai_transcriber.py
-│           └── test_claude_classifier.py
-├── <span class="d">frontend/</span>
-│   ├── package.json
-│   ├── next.config.ts
-│   ├── tsconfig.json
-│   ├── .env.local.example              <span class="c"># NEXT_PUBLIC_API_BASE_URL</span>
-│   └── <span class="d">src/</span>
-│       ├── <span class="d">app/</span>                            <span class="c"># 라우트 (IA 문서와 1:1)</span>
-│       │   ├── layout.tsx                 <span class="c"># 상단 내비게이션</span>
-│       │   ├── page.tsx                   <span class="c"># → /today 리다이렉트</span>
-│       │   ├── <span class="d">today/</span>page.tsx
-│       │   ├── <span class="d">journals/</span>
-│       │   │   ├── page.tsx               <span class="c"># 목록·검색·필터</span>
-│       │   │   └── <span class="d">[date]/</span>
-│       │   │       ├── page.tsx           <span class="c"># 상세(읽기)</span>
-│       │   │       └── <span class="d">edit/</span>page.tsx      <span class="c"># 지난 일지 편집 (오늘 화면과 같은 보드 컴포넌트)</span>
-│       │   ├── <span class="d">templates/</span>
-│       │   │   ├── page.tsx
-│       │   │   └── <span class="d">[code]/</span>page.tsx
-│       │   └── <span class="d">settings/</span>page.tsx
-│       ├── <span class="d">features/</span>                       <span class="c"># 기능 단위 묶음</span>
-│       │   ├── <span class="d">recording/</span>                     <span class="c"># useRecorder.ts, RecorderPanel.tsx, AudioPreview.tsx</span>
-│       │   ├── <span class="d">journal-board/</span>                 <span class="c"># SectionBoard.tsx(4칸 모두 펼침), PendingCard.tsx(자리표시), CloseDialog.tsx,, ItemEditor.tsx, TranscriptPanel.tsx, EvidenceBadge.tsx, ExcludedItems.tsx</span>
-│       │   ├── <span class="d">journal-list/</span>                  <span class="c"># FilterBar.tsx, JournalTable.tsx, Pagination.tsx</span>
-│       │   ├── <span class="d">processing-status/</span>             <span class="c"># useJournalPolling.ts, ProcessingSteps.tsx</span>
-│       │   └── <span class="d">templates/</span>                     <span class="c"># TemplateView.tsx</span>
-│       ├── <span class="d">lib/</span>
-│       │   ├── api-client.ts              <span class="c"># fetch 래퍼 · 오류 처리</span>
-│       │   └── api-types.ts               <span class="c"># openapi-typescript 생성물</span>
-│       └── <span class="d">components/ui/</span>                  <span class="c"># Button, Badge, Dialog, EmptyState, Toast</span>
-├── <span class="d">data/</span>                               <span class="c"># (git 제외) worklog.db · audio/ · exports/</span>
-└── <span class="d">logs/</span>                               <span class="c"># (git 제외) app.jsonl</span>
+voice-worklog/
+├── README.md                        소개 · 실행 · 폰에서 쓰기 · 외부 전송 데이터
+├── docs/troubleshooting.md          오류 추적 방법 · 겪은 문제와 해결
+├── plan/                            기획, 설계 문서(이 문서 포함), 작업일정
+├── scripts/start-server.ps1         폰용 서버를 켜고 꺼지면 다시 켬
+├── backend/
+│   ├── migrations/versions/         Alembic
+│   ├── scripts/                     양식 시드, OpenAPI 내보내기
+│   ├── src/worklog/
+│   │   ├── main.py · bootstrap.py · config.py     앱 생성 · 어댑터 조립 · 설정(.env)
+│   │   ├── shared/                  오류, DB 세션, JSON 로그, request_id 미들웨어
+│   │   ├── template/                양식: form_template.py, seeds/daily_worklog.v1.json
+│   │   ├── transcription/
+│   │   │   ├── domain/              recording.py(상태), ports.py(SpeechToText, AudioStorage)
+│   │   │   ├── application/         upload_recording.py, recover_interrupted.py(끊긴 녹음)
+│   │   │   └── infrastructure/      openai_transcriber.py, fake_transcriber.py, local_audio_storage.py
+│   │   ├── journal/                 핵심 도메인
+│   │   │   ├── domain/              journal.py(애그리거트), evidence_verifier.py, ports.py
+│   │   │   ├── application/         draft_journal.py(받아 적기→분류→검증), update_items.py,
+│   │   │   │                        close_journal.py, carry_over.py, edit_transcript.py
+│   │   │   ├── infrastructure/      claude_classifier.py, fake_classifier.py, prompts/, repository.py,
+│   │   │   │                        sql/(find_carry_over_source.sql, search_items.sql)
+│   │   │   └── presentation/        router.py, schemas.py
+│   │   └── export/                  PDF: ports.py, export_journal_pdf.py, playwright_pdf_renderer.py, templates/
+│   └── tests/
+│       ├── unit/                    일지 상태, 근거 검증, 분류 어댑터(스텁)
+│       └── api/                     녹음 흐름, 이월, 받아 적은 말, 목록·검색, PDF, 실패, 마이그레이션, 접속 계정
+├── frontend/src/
+│   ├── app/                         /today, /journals, /journals/[date], /journals/[date]/edit
+│   ├── features/
+│   │   ├── journal-day/             JournalDay.tsx: 오늘·읽기·편집 화면이 함께 씀
+│   │   ├── journal-board/           SectionBoard.tsx(4칸), ItemCard.tsx
+│   │   ├── recording/ · processing-status/ · transcript/
+│   │   └── journal-close/ · journal-list/ · journal-export/
+│   └── lib/                         api-client.ts, api-types.ts(OpenAPI에서 생성), date.ts
+└── data/                            (Git 제외) worklog.db · audio/ · logs/
 </pre>
+<p class="muted">2026-12-29 실제 구조로 갱신. 처음 설계에 있던 양식 화면·설정 화면·평가 스크립트·CI·계층 규칙 검사(import-linter)는 아직 만들지 않았습니다.</p>
 </section>
 
 <section id="data">
@@ -498,10 +373,9 @@ class DraftJournalFromRecording:
 <tr><td>form_templates</td><td>id, code, version, name, definition_json, is_default, created_at</td><td>UNIQUE(code, version)</td></tr>
 <tr><td>journals</td><td>id, user_id, journal_date, template_code, template_version, status(OPEN·CLOSED), created_at, updated_at, closed_at</td><td>UNIQUE(user_id, journal_date)</td></tr>
 <tr><td>journal_items</td><td>id, journal_id, section_key, content, position, source, user_edited, evidence_quote, evidence_start, evidence_end, evidence_status, evidence_score, evidence_acknowledged, completed_at, recording_id, carried_from_item_id, created_at, updated_at</td><td>INDEX(journal_id, section_key), UNIQUE(carried_from_item_id)</td></tr>
-<tr><td>recordings</td><td>id, journal_id, target_section(NULL=자유 녹음), file_path, mime_type, size_bytes, duration_sec, status, error_code, created_at, processed_at</td><td>파일은 data/audio, 계속 보관</td></tr>
-<tr><td>transcripts</td><td>id, recording_id, original_text, text, model, language, edited, created_at, updated_at</td><td>1:1 recording. original_text는 STT 원본(불변)</td></tr>
+<tr><td>recordings</td><td>id, journal_id, target_section(NULL=자유 녹음), file_path, mime_type, size_bytes, status, error_code, created_at, processed_at</td><td>파일은 data/audio, 계속 보관</td></tr>
+<tr><td>transcripts</td><td>id, recording_id, original_text, text, model, language, created_at</td><td>1:1 recording. original_text는 STT 원본(불변)</td></tr>
 <tr><td>llm_calls</td><td>id, provider, model, purpose, prompt_version, effort, input_tokens, output_tokens, latency_ms, stop_reason, error_code, created_at</td><td>비용·품질 분석</td></tr>
-<tr><td>journal_items_fts</td><td>FTS5 가상 테이블(content, tokenize='trigram')</td><td>트리거로 동기화. 3글자 미만 검색어는 LIKE로 대체</td></tr>
 </table>
 <h3>예: 이월 원본 조회 SQL</h3>
 <pre>
@@ -530,19 +404,18 @@ ORDER BY i.section_key, i.position;
 <tr><td>GET</td><td><code>/api/templates</code></td><td>양식 목록</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/templates/{code}</code></td><td>양식 상세(최신 버전)</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}</code></td><td>일지 조회 — 오늘 날짜면 없을 때 생성 + 이월</td><td>200</td></tr>
-<tr><td>GET</td><td><code>/api/journals?from&amp;to&amp;q&amp;section&amp;status&amp;page&amp;size</code></td><td>목록·검색·필터</td><td>200 (items, total)</td></tr>
+<tr><td>GET</td><td><code>/api/journals?q&amp;page&amp;size</code></td><td>목록·키워드 검색(최신순, 칸별 항목 수, 찾은 항목). 기간·칸·상태 필터는 보류</td><td>200 (items, total)</td></tr>
 <tr><td>POST</td><td><code>/api/journals/{date}/recordings</code></td><td>녹음 업로드(<code>section</code> 선택: 칸 지정, 생략 시 자유) → 백그라운드 전사·분류 시작</td><td>202 (recording_id, status)</td></tr>
-<tr><td>GET</td><td><code>/api/journals/{date}/status</code></td><td>처리 중 녹음 폴링(1초, 가벼운 응답). 완료된 녹음은 새 항목 id 포함</td><td>200 (recordings[{id, status, section}])</td></tr>
+<tr><td>GET</td><td><code>/api/journals/{date}/status</code></td><td>처리 중 녹음 폴링(1초, 가벼운 응답)</td><td>200 (recordings[{id, status, section, error_message}])</td></tr>
 <tr><td>PATCH</td><td><code>/api/journals/{date}/items</code></td><td>항목 일괄 변경(추가·수정·삭제·이동·근거 확인·'진행 중' 완료)</td><td>200</td></tr>
-<tr><td>PUT</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 수정(원본 보존)</td><td>200</td></tr>
+<tr><td>GET</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 조회(현재본·원본)</td><td>200</td></tr>
+<tr><td>PUT</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 수정(원본 보존), 근거 재대조</td><td>200</td></tr>
 <tr><td>POST</td><td><code>/api/recordings/{id}/reclassify</code></td><td>다시 정리(수정된 전사본 기준)</td><td>202</td></tr>
 <tr><td>POST</td><td><code>/api/recordings/{id}/retry</code></td><td>실패한 녹음 재시도</td><td>202</td></tr>
 <tr><td>POST</td><td><code>/api/journals/{date}/close</code></td><td>마감. 미확인 '근거 없음' 항목이 있으면 409 + 항목 목록 → <code>{"confirm_unverified": true}</code>로 다시 요청</td><td>200 / 409</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}/pdf</code></td><td>PDF 다운로드</td><td>200 application/pdf</td></tr>
-<tr><td>GET</td><td><code>/api/recordings/{id}/audio</code></td><td>녹음 재생</td><td>200 audio/*</td></tr>
-<tr><td>GET</td><td><code>/api/usage</code> <span class="tag t-opt">선택</span></td><td>LLM·STT 사용량·비용 요약</td><td>200</td></tr>
 </table>
-<p class="muted">오류 응답은 <code>{"error": {"code": "STT_FAILED", "message": "...", "request_id": "..."}}</code> 형식으로 통일합니다.</p>
+<p class="muted">오류 응답은 <code>{"error": {"code": "NOT_FOUND", "message": "...", "request_id": "..."}}</code> 형식으로 통일합니다.</p>
 </section>
 
 <section id="tests">

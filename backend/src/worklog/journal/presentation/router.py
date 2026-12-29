@@ -43,11 +43,32 @@ ContainerDep = Annotated[Container, Depends(get_container)]
 TodayDep = Annotated[date, Depends(get_today)]
 
 
+# 실패 원인(예외 이름) → 사용자가 할 수 있는 일
+_KEY = "API 키를 확인해 주세요."
+_NETWORK = "인터넷 연결을 확인해 주세요."
+FAILURE_MESSAGES = {
+    "APIConnectionError": _NETWORK,
+    "APITimeoutError": _NETWORK,
+    "AuthenticationError": _KEY,
+    "PermissionDeniedError": _KEY,
+    "RateLimitError": "API 사용 한도나 잔액을 확인해 주세요.",
+    "Interrupted": "정리하는 중에 서버가 꺼졌어요.",
+}
+
+
 def _recordings(session: Session, journal_id: int) -> list[RecordingOut]:
     rows = session.scalars(
         select(RecordingRow).where(RecordingRow.journal_id == journal_id).order_by(RecordingRow.id)
     ).all()
-    return [RecordingOut(id=r.id, status=r.status, section=r.target_section) for r in rows]
+    return [
+        RecordingOut(
+            id=r.id,
+            status=r.status,
+            section=r.target_section,
+            error_message=FAILURE_MESSAGES.get(r.error_code or ""),
+        )
+        for r in rows
+    ]
 
 
 def _journal_out(session: Session, j: Journal) -> JournalOut:

@@ -11,7 +11,7 @@ import { CloseConfirmDialog } from "@/features/journal-close/CloseConfirmDialog"
 import { PdfButton } from "@/features/journal-export/PdfButton";
 import { SectionBoard } from "@/features/journal-board/SectionBoard";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
-import { useJournalPolling } from "@/features/processing-status/useJournalPolling";
+import { isInProgress, useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
 // shortcut: 화면에만 들고 있어 탭을 닫으면 사라진다. 자주 잃으면 IndexedDB에 저장한다
 type Unsent = { audio: Blob; date: string; section: string | null };
@@ -28,6 +28,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
     items: { id: number; content: string }[];
   } | null>(null);
   const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
+  const [nothingFound, setNothingFound] = useState(false);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
@@ -36,8 +37,10 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
 
   const reload = useCallback(async (d: string) => {
     try {
-      setJournal(await api.getJournal(d));
+      const next = await api.getJournal(d);
+      setJournal(next);
       setError(null);
+      return next;
     } catch (e) {
       show(e);
     }
@@ -64,10 +67,20 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
 
   const onPolled = useCallback(
     (recordings: Recording[], settled: boolean) => {
-      if (settled && date) void reload(date);
-      else setJournal((j) => (j ? { ...j, recordings } : j));
+      if (!settled || !date) return setJournal((j) => (j ? { ...j, recordings } : j));
+      const finished = recordings.filter(
+        (r) =>
+          r.status === "DONE" &&
+          journal?.recordings.some((before) => before.id === r.id && isInProgress(before)),
+      );
+      void reload(date).then((next) => {
+        if (next && finished.length > 0)
+          setNothingFound(
+            finished.some((r) => !next.items.some((item) => item.recording_id === r.id)),
+          );
+      });
     },
-    [date, reload],
+    [date, journal, reload],
   );
   useJournalPolling(date, journal?.recordings ?? [], onPolled);
 
@@ -81,7 +94,12 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
               ...j,
               recordings: [
                 ...j.recordings,
-                { id: res.recording_id, status: res.status, section: rec.section },
+                {
+                  id: res.recording_id,
+                  status: res.status,
+                  section: rec.section,
+                  error_message: null,
+                },
               ],
             }
           : j,
@@ -204,6 +222,22 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
         </p>
       )}
 
+      {nothingFound && (
+        <p
+          className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900"
+          role="status"
+        >
+          정리할 내용을 찾지 못했어요. 다시 말하거나 직접 추가해 주세요.
+          <button
+            type="button"
+            className="ml-3 shrink-0 font-semibold underline"
+            onClick={() => setNothingFound(false)}
+          >
+            닫기
+          </button>
+        </p>
+      )}
+
       {unsent.length > 0 && (
         <p
           className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900"
@@ -278,7 +312,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
               recordingId={reading.recordingId}
               readOnly={readOnly}
               item={journal.items.find((i) => i.id === reading.itemId)}
-              onSaved={() => reload(journal.date)}
+              onSaved={async () => void (await reload(journal.date))}
               onReclassify={() => {
                 setReading(null);
                 void restart(reading.recordingId, api.reclassify);
