@@ -8,6 +8,8 @@
 
 **[데모 영상 (89초)](https://youtu.be/VXAvOU0977o)**: 녹음 → 자동 정리 → 근거 확인 → PDF → 이월 → 검색. 실제 앱을 실제 AI API에 연결했고, 목소리는 이 앱으로 남긴 실제 녹음입니다.
 
+**[개발 기록](https://blog.naver.com/PostList.naver?blogId=meohin&categoryNo=93&from=postList)**: 기획부터 CI까지의 고민과 결정을 블로그에 연재했습니다.
+
 > 현재 단계: **MVP 완성** (2026-12-29) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 자동 이월 → 지난 일지 보기·검색 → PDF까지 연결됨
 
 ## 실행 방법 (Windows 기준)
