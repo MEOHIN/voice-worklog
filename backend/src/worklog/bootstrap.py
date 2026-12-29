@@ -7,6 +7,8 @@ import openai
 from pydantic import SecretStr
 
 from worklog.config import Settings
+from worklog.export.domain.ports import PdfRenderer
+from worklog.export.infrastructure.playwright_pdf_renderer import PlaywrightPdfRenderer
 from worklog.journal.domain.ports import JournalClassifier
 from worklog.journal.infrastructure.claude_classifier import ClaudeJournalClassifier
 from worklog.journal.infrastructure.fake_classifier import FakeJournalClassifier
@@ -26,6 +28,7 @@ class Container:
     stt: SpeechToText
     classifier: JournalClassifier
     storage: AudioStorage
+    pdf: PdfRenderer
 
 
 def _key(value: SecretStr | None, name: str) -> str:
@@ -63,4 +66,5 @@ def build_container(settings: Settings) -> Container:
         stt=stt,
         classifier=classifier,
         storage=LocalAudioStorage(settings.audio_dir),
+        pdf=PlaywrightPdfRenderer(),
     )

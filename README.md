@@ -2,7 +2,7 @@
 
 말로 하루 업무를 기록하면 STT로 받아 적고, LLM이 업무일지 양식(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)에 자동으로 채워 주는 도구입니다.
 
-> 현재 단계: **실제 STT·LLM 연결** (2026-12-22) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 마감 → 이월까지 연결됨
+> 현재 단계: **핵심 흐름 완성** (2026-12-29) — 녹음 → 받아 적기 → 칸별 분류 → 근거 검증 → 수정 → 마감 → 이월 → 지난 일지 보기 → PDF까지 연결됨
 
 ## 실행 방법 (Windows 기준)
 
@@ -12,6 +12,7 @@
 ```
 cd backend
 uv sync
+uv run playwright install chromium --only-shell
 uv run alembic upgrade head
 uv run python scripts/seed_templates.py
 uv run uvicorn worklog.main:create_app --factory --reload
@@ -46,6 +47,8 @@ npm run dev
 5. 폰에 Tailscale을 설치해 같은 계정으로 로그인하고, `tailscale serve status`에 나온 https 주소를 엽니다.
 
 코드를 고친 뒤에는 다시 빌드하고 폰용 서버를 다시 켜야 반영됩니다.
+
+마감한 일지에서 **PDF 받기**를 누르면 A4 PDF로 저장합니다. 머리말에 작성자를 넣으려면 `backend/.env`에 `AUTHOR_NAME`을 적습니다. 한글 글꼴은 PC에 설치된 것을 씁니다.
 
 **테스트·검사**
 ```

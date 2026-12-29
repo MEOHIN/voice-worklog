@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3000"]
     max_upload_mb: int = 20
+    author_name: str = ""  # PDF 머리말의 작성자. 비우면 표시하지 않음
 
     # 값이 있으면 Tailscale이 알려 준 로그인 계정이 이 값일 때만 /api를 연다
     allowed_login: str = ""

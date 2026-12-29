@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from worklog.bootstrap import Container, build_container
 from worklog.config import get_settings
+from worklog.export.presentation.router import router as export_router
 from worklog.journal.presentation.router import router as journal_router
 from worklog.shared.presentation.errors import install_error_handlers
 from worklog.template.presentation.router import router as template_router
@@ -42,6 +43,7 @@ def create_app(container: Container | None = None) -> FastAPI:
 
     app.include_router(template_router)
     app.include_router(journal_router)
+    app.include_router(export_router)
     return app
 
 

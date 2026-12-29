@@ -280,7 +280,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>백엔드</td><td><code>uv run uvicorn worklog.main:app --reload --port 8000</code></td><td>CORS는 <code>http://localhost:3000</code>만 허용</td></tr>
 <tr><td>프론트엔드</td><td><code>npm run dev</code> (포트 3000)</td><td><code>NEXT_PUBLIC_API_BASE_URL=http://localhost:8000</code></td></tr>
 <tr><td>DB 초기화</td><td><code>uv run alembic upgrade head</code> + 기본 양식 시드</td><td><code>data/worklog.db</code></td></tr>
-<tr><td>PDF 엔진</td><td><code>uv run playwright install chromium</code></td><td>최초 1회</td></tr>
+<tr><td>PDF 엔진</td><td><code>uv run playwright install chromium --only-shell</code></td><td>최초 1회</td></tr>
 <tr><td>비밀키</td><td><code>backend/.env</code> (<code>.env.example</code> 제공)</td><td>Git 제외. 키는 백엔드에서만 사용</td></tr>
 <tr><td>데이터 폴더</td><td><code>data/</code> (db·audio·exports)</td><td>Git 제외</td></tr>
 </table>

@@ -582,6 +582,45 @@
           }
         }
       }
+    },
+    "/api/journals/{journal_date}/pdf": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Get Pdf",
+        "operationId": "get_pdf_api_journals__journal_date__pdf_get",
+        "parameters": [
+          {
+            "name": "journal_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Journal Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

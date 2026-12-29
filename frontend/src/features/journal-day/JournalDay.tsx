@@ -8,6 +8,7 @@ import { api, ApiError, type ItemOp, type Journal, type Recording } from "@/lib/
 import { formatKoreanDate, formatKoreanDateTime, todayLocal } from "@/lib/date";
 import { RecorderBar } from "@/features/recording/RecorderBar";
 import { CloseConfirmDialog } from "@/features/journal-close/CloseConfirmDialog";
+import { PdfButton } from "@/features/journal-export/PdfButton";
 import { SectionBoard } from "@/features/journal-board/SectionBoard";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { useJournalPolling } from "@/features/processing-status/useJournalPolling";
@@ -291,8 +292,9 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
               {journal.closed_at && ` · ${formatKoreanDateTime(journal.closed_at)} 마감`}
             </p>
           )}
-          {!closed && !readOnly && (
-            <div className="flex justify-end">
+          <div className="flex justify-end gap-3">
+            {closed && <PdfButton date={journal.date} onError={show} />}
+            {!closed && !readOnly && (
               <button
                 type="button"
                 className="rounded-lg bg-gray-900 px-4 py-2 font-semibold text-white hover:bg-gray-700"
@@ -302,8 +304,8 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
               >
                 {pastDate ? "이 일지 마감" : "오늘 일지 마감"}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </>
       ) : (
         !error && <p className="text-gray-500">일지를 불러오고 있어요…</p>

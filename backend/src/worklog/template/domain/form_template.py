@@ -20,6 +20,7 @@ class FormTemplate:
     name: str
     sections: tuple[SectionDefinition, ...]
     stt_terms: tuple[str, ...] = field(default_factory=tuple)
+    pdf_title: str = "업무일지"
 
     @classmethod
     def from_definition(cls, d: dict[str, Any]) -> "FormTemplate":
@@ -44,6 +45,7 @@ class FormTemplate:
             name=d["name"],
             sections=sections,
             stt_terms=tuple(d.get("stt_terms", [])),
+            pdf_title=d.get("pdf", {}).get("title", "업무일지"),
         )
 
     def section_keys(self) -> list[str]:

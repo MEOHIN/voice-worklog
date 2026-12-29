@@ -25,19 +25,22 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, init);
   } catch {
     throw new ApiError(0, "NETWORK", "서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인해 주세요.");
   }
-  const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = body?.error;
+    const err = (await res.json().catch(() => null))?.error;
     throw new ApiError(res.status, err?.code ?? "UNKNOWN", err?.message ?? "요청에 실패했어요.", err?.details);
   }
-  return body as T;
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send(path, init)).json();
 }
 
 const json = (method: string, data: unknown): RequestInit => ({
@@ -50,6 +53,7 @@ export const api = {
   getJournal: (date: string) => request<Journal>(`/api/journals/${date}`),
   listJournals: (page: number, size: number) =>
     request<JournalList>(`/api/journals?page=${page}&size=${size}`),
+  getPdf: async (date: string) => (await send(`/api/journals/${date}/pdf`)).blob(),
   getStatus: (date: string) => request<JournalStatus>(`/api/journals/${date}/status`),
   patchItems: (date: string, ops: ItemOp[]) =>
     request<Journal>(`/api/journals/${date}/items`, json("PATCH", { ops })),
