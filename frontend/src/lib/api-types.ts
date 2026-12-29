@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Journals
+         * @description 일지 목록. 최신순, 칸별 항목 수 요약.
+         */
+        get: operations["list_journals_api_journals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/journals/{journal_date}": {
         parameters: {
             query?: never;
@@ -286,6 +306,13 @@ export interface components {
             /** Recording Id */
             recording_id: number | null;
         };
+        /** JournalListOut */
+        JournalListOut: {
+            /** Items */
+            items: components["schemas"]["JournalSummaryOut"][];
+            /** Total */
+            total: number;
+        };
         /** JournalOut */
         JournalOut: {
             /**
@@ -310,6 +337,27 @@ export interface components {
             recordings: components["schemas"]["RecordingOut"][];
             /** Unclosed Date */
             unclosed_date: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Prev Date */
+            prev_date: string | null;
+            /** Next Date */
+            next_date: string | null;
+        };
+        /** JournalSummaryOut */
+        JournalSummaryOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED";
+            /** Sections */
+            sections: components["schemas"]["SectionCountOut"][];
         };
         /** PatchItemsIn */
         PatchItemsIn: {
@@ -327,6 +375,15 @@ export interface components {
             status: "UPLOADED" | "TRANSCRIBING" | "CLASSIFYING" | "DONE" | "FAILED";
             /** Section */
             section: string | null;
+        };
+        /** SectionCountOut */
+        SectionCountOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
         };
         /** SectionOut */
         SectionOut: {
@@ -459,6 +516,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_journals_api_journals_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalListOut"];
                 };
             };
             /** @description Validation Error */

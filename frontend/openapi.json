@@ -97,6 +97,64 @@
         }
       }
     },
+    "/api/journals": {
+      "get": {
+        "tags": [
+          "journals"
+        ],
+        "summary": "List Journals",
+        "description": "일지 목록. 최신순, 칸별 항목 수 요약.",
+        "operationId": "list_journals_api_journals_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/journals/{journal_date}": {
       "get": {
         "tags": [
@@ -759,6 +817,27 @@
         ],
         "title": "ItemOut"
       },
+      "JournalListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JournalSummaryOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "JournalListOut"
+      },
       "JournalOut": {
         "properties": {
           "date": {
@@ -814,6 +893,42 @@
               }
             ],
             "title": "Unclosed Date"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "prev_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Date"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
           }
         },
         "type": "object",
@@ -825,9 +940,43 @@
           "sections",
           "items",
           "recordings",
-          "unclosed_date"
+          "unclosed_date",
+          "closed_at",
+          "prev_date",
+          "next_date"
         ],
         "title": "JournalOut"
+      },
+      "JournalSummaryOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CLOSED"
+            ],
+            "title": "Status"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionCountOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "status",
+          "sections"
+        ],
+        "title": "JournalSummaryOut"
       },
       "PatchItemsIn": {
         "properties": {
@@ -881,6 +1030,29 @@
           "section"
         ],
         "title": "RecordingOut"
+      },
+      "SectionCountOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "SectionCountOut"
       },
       "SectionOut": {
         "properties": {

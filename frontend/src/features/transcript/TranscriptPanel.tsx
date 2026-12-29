@@ -6,6 +6,7 @@ import { api, ApiError, type Item } from "@/lib/api-client";
 
 type Props = {
   recordingId: number;
+  readOnly: boolean;
   item: Item | undefined; // 근거를 표시할 항목
   onSaved: () => Promise<void>;
   onReclassify: () => void;
@@ -26,7 +27,14 @@ function Highlighted({ text, item }: { text: string; item: Item | undefined }) {
   );
 }
 
-export function TranscriptPanel({ recordingId, item, onSaved, onReclassify, onClose }: Props) {
+export function TranscriptPanel({
+  recordingId,
+  readOnly,
+  item,
+  onSaved,
+  onReclassify,
+  onClose,
+}: Props) {
   const [text, setText] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null); // null이면 읽기, 아니면 고치는 중
   const [busy, setBusy] = useState(false);
@@ -98,7 +106,7 @@ export function TranscriptPanel({ recordingId, item, onSaved, onReclassify, onCl
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        {draft === null ? (
+        {readOnly ? null : draft === null ? (
           <button
             type="button"
             className={button}

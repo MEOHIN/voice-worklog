@@ -61,6 +61,36 @@ class JournalRepository:
             )
         )
 
+    def neighbors(self, journal_date: date, user_id: int = 1) -> tuple[date | None, date | None]:
+        """바로 앞뒤 일지의 날짜. 일지가 없는 날은 건너뛴다."""
+        d = JournalRow.journal_date
+        mine = JournalRow.user_id == user_id
+        return (
+            self.s.scalar(select(func.max(d)).where(mine, d < journal_date)),
+            self.s.scalar(select(func.min(d)).where(mine, d > journal_date)),
+        )
+
+    def list_page(self, page: int, size: int, user_id: int = 1) -> tuple[list[JournalRow], int]:
+        """최신순 한 쪽과 전체 개수."""
+        mine = JournalRow.user_id == user_id
+        rows = self.s.scalars(
+            select(JournalRow)
+            .where(mine)
+            .order_by(JournalRow.journal_date.desc())
+            .limit(size)
+            .offset((page - 1) * size)
+        ).all()
+        return list(rows), self.s.scalar(select(func.count()).where(mine)) or 0
+
+    def count_items(self, journal_ids: list[int]) -> dict[tuple[int, str], int]:
+        """(일지, 칸)별 항목 수."""
+        rows = self.s.execute(
+            select(JournalItemRow.journal_id, JournalItemRow.section_key, func.count())
+            .where(JournalItemRow.journal_id.in_(journal_ids))
+            .group_by(JournalItemRow.journal_id, JournalItemRow.section_key)
+        )
+        return {(journal_id, key): n for journal_id, key, n in rows}
+
     def find_carry_over_source(
         self, today: date, from_sections: list[str], user_id: int = 1
     ) -> list[tuple[int, str, str]]:

@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,9 +16,12 @@ from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.journal.presentation.schemas import (
     CloseIn,
     ItemOut,
+    JournalListOut,
     JournalOut,
+    JournalSummaryOut,
     PatchItemsIn,
     RecordingOut,
+    SectionCountOut,
     StatusOut,
     TranscriptIn,
     TranscriptOut,
@@ -48,6 +51,8 @@ def _recordings(session: Session, journal_id: int) -> list[RecordingOut]:
 def _journal_out(session: Session, j: Journal) -> JournalOut:
     template = TemplateRepository(session).get(j.template_code, j.template_version)
     assert j.id is not None
+    repo = JournalRepository(session)
+    prev_date, next_date = repo.neighbors(j.journal_date, j.user_id)
     return JournalOut(
         date=j.journal_date,
         status=j.status.value,
@@ -73,13 +78,44 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
             for i in sorted(j.items, key=lambda x: (x.section_key, x.position))
         ],
         recordings=_recordings(session, j.id),
-        unclosed_date=JournalRepository(session).find_unclosed_before(j.journal_date, j.user_id),
+        unclosed_date=repo.find_unclosed_before(j.journal_date, j.user_id),
+        closed_at=j.closed_at,
+        prev_date=prev_date,
+        next_date=next_date,
     )
 
 
 def _schedule(bg: BackgroundTasks, c: Container, recording_id: int) -> None:
     bg.add_task(
         process_recording, c.db.session_factory, recording_id, c.stt, c.classifier, c.storage
+    )
+
+
+@router.get("/journals", response_model=JournalListOut)
+def list_journals(
+    session: SessionDep,
+    page: Annotated[int, Query(ge=1, le=100_000)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> JournalListOut:
+    """일지 목록. 최신순, 칸별 항목 수 요약."""
+    repo = JournalRepository(session)
+    rows, total = repo.list_page(page, size)
+    counts = repo.count_items([r.id for r in rows])
+    return JournalListOut(
+        items=[
+            JournalSummaryOut(
+                date=r.journal_date,
+                status=r.status,
+                sections=[
+                    SectionCountOut(key=s.key, label=s.label, count=counts.get((r.id, s.key), 0))
+                    for s in TemplateRepository(session)
+                    .get(r.template_code, r.template_version)
+                    .sections
+                ],
+            )
+            for r in rows
+        ],
+        total=total,
     )
 
 

@@ -3,6 +3,7 @@
 import type { components } from "./api-types";
 
 export type Journal = components["schemas"]["JournalOut"];
+export type JournalList = components["schemas"]["JournalListOut"];
 export type Item = components["schemas"]["ItemOut"];
 export type Section = components["schemas"]["SectionOut"];
 export type Recording = components["schemas"]["RecordingOut"];
@@ -47,6 +48,8 @@ const json = (method: string, data: unknown): RequestInit => ({
 
 export const api = {
   getJournal: (date: string) => request<Journal>(`/api/journals/${date}`),
+  listJournals: (page: number, size: number) =>
+    request<JournalList>(`/api/journals?page=${page}&size=${size}`),
   getStatus: (date: string) => request<JournalStatus>(`/api/journals/${date}/status`),
   patchItems: (date: string, ops: ItemOp[]) =>
     request<Journal>(`/api/journals/${date}/items`, json("PATCH", { ops })),

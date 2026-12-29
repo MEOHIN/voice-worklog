@@ -19,6 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/today" className="text-sm text-gray-600 hover:text-gray-900">
               오늘
             </Link>
+            <Link href="/journals" className="text-sm text-gray-600 hover:text-gray-900">
+              지난 일지
+            </Link>
           </div>
         </nav>
         {children}

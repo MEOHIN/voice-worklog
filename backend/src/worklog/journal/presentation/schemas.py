@@ -41,6 +41,26 @@ class JournalOut(BaseModel):
     items: list[ItemOut]
     recordings: list[RecordingOut]
     unclosed_date: date | None  # 이 날짜보다 앞선, 아직 마감하지 않은 가장 최근 일지
+    closed_at: datetime | None
+    prev_date: date | None  # 바로 앞뒤 일지의 날짜
+    next_date: date | None
+
+
+class SectionCountOut(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+class JournalSummaryOut(BaseModel):
+    date: date
+    status: Literal["OPEN", "CLOSED"]
+    sections: list[SectionCountOut]
+
+
+class JournalListOut(BaseModel):
+    items: list[JournalSummaryOut]
+    total: int
 
 
 class StatusOut(BaseModel):
