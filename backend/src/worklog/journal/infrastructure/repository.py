@@ -1,5 +1,7 @@
 """Journal 애그리거트를 통째로 읽고 저장한다 (저장소는 애그리거트 루트 단위)."""
 
+import re
+import unicodedata
 from datetime import date
 from pathlib import Path
 
@@ -16,9 +18,12 @@ from worklog.journal.domain.journal import (
 from worklog.journal.infrastructure.orm import JournalItemRow, JournalRow
 from worklog.template.infrastructure.repository import TemplateRepository
 
+SQL_DIR = Path(__file__).parent / "sql"
 CARRY_OVER_SQL = text(
-    (Path(__file__).parent / "sql" / "find_carry_over_source.sql").read_text(encoding="utf-8")
+    (SQL_DIR / "find_carry_over_source.sql").read_text(encoding="utf-8")
 ).bindparams(bindparam("today", type_=Date), bindparam("from_sections", expanding=True))
+
+SEARCH_SQL = text((SQL_DIR / "search_items.sql").read_text(encoding="utf-8"))
 
 
 def _evidence(r: JournalItemRow) -> Evidence | None:
@@ -81,6 +86,26 @@ class JournalRepository:
             .offset((page - 1) * size)
         ).all()
         return list(rows), self.s.scalar(select(func.count()).where(mine)) or 0
+
+    def search_items(self, keyword: str, user_id: int = 1) -> dict[int, list[tuple[str, str]]]:
+        """검색어가 들어간 항목의 (칸, 내용)을 일지별로 묶는다. 최신 일지가 먼저다."""
+        # 사용자가 친 %와 _는 글자 그대로 찾는다
+        escaped = re.sub(r"([\\%_])", r"\\\1", unicodedata.normalize("NFC", keyword))
+        rows = self.s.execute(SEARCH_SQL, {"user_id": user_id, "pattern": f"%{escaped}%"})
+        found: dict[int, list[tuple[str, str]]] = {}
+        for journal_id, section_key, content in rows:
+            found.setdefault(journal_id, []).append((section_key, content))
+        return found
+
+    def get_rows(self, journal_ids: list[int]) -> list[JournalRow]:
+        """최신순."""
+        return list(
+            self.s.scalars(
+                select(JournalRow)
+                .where(JournalRow.id.in_(journal_ids))
+                .order_by(JournalRow.journal_date.desc())
+            )
+        )
 
     def count_items(self, journal_ids: list[int]) -> dict[tuple[int, str], int]:
         """(일지, 칸)별 항목 수."""

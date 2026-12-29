@@ -45,3 +45,32 @@ def test_neighbors_skip_days_without_journal(client: TestClient) -> None:
     assert around("2026-12-18") == (None, "2026-12-21")
     assert around("2026-12-21") == ("2026-12-18", "2026-12-22")
     assert around("2026-12-22") == ("2026-12-21", None)
+
+
+def test_search_finds_items_across_journals(client: TestClient) -> None:
+    def add(day: str, section: str, content: str) -> None:
+        op = {"op": "add", "section_key": section, "content": content}
+        client.patch(f"/api/journals/{day}/items", json={"ops": [op]})
+
+    def search(q: str, **params) -> dict:
+        return client.get("/api/journals", params={"q": q, **params}).json()
+
+    add("2026-12-18", "today_done", "로그인 API 버그 수정")
+    add("2026-12-22", "today_todo", "api 문서 정리")
+    add("2026-12-22", "tomorrow_todo", "진행률 100% 확인")
+    add("2026-12-22", "tomorrow_todo", "1000건 부하 테스트")
+
+    found = search(" API ")  # 앞뒤 빈칸과 영문 대소문자는 가리지 않는다
+    assert found["total"] == 2
+    assert [(j["date"], j["matches"]) for j in found["items"]] == [
+        ("2026-12-22", [{"label": "오늘 할 일", "content": "api 문서 정리"}]),
+        ("2026-12-18", [{"label": "오늘 한 일", "content": "로그인 API 버그 수정"}]),
+    ]
+    second = search("API", size=1, page=2)
+    assert (second["total"], second["items"][0]["date"]) == (2, "2026-12-18")
+    # %와 _는 아무 글자나 뜻하지 않고 글자 그대로 찾는다
+    assert [m["content"] for m in search("100%")["items"][0]["matches"]] == ["진행률 100% 확인"]
+    assert search("_")["total"] == 0
+    assert search("\\")["total"] == 0
+    assert search("없는말") == {"items": [], "total": 0}
+    assert search("  ")["total"] == 3  # 빈 검색은 전체 목록

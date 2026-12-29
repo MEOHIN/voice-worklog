@@ -103,7 +103,7 @@
           "journals"
         ],
         "summary": "List Journals",
-        "description": "일지 목록. 최신순, 칸별 항목 수 요약.",
+        "description": "일지 목록. 최신순, 칸별 항목 수 요약. q가 있으면 그 말이 들어간 일지만.",
         "operationId": "list_journals_api_journals_get",
         "parameters": [
           {
@@ -128,6 +128,17 @@
               "minimum": 1,
               "default": 20,
               "title": "Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
             }
           }
         ],
@@ -1007,15 +1018,41 @@
             },
             "type": "array",
             "title": "Sections"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchOut"
+            },
+            "type": "array",
+            "title": "Matches"
           }
         },
         "type": "object",
         "required": [
           "date",
           "status",
-          "sections"
+          "sections",
+          "matches"
         ],
         "title": "JournalSummaryOut"
+      },
+      "MatchOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "content"
+        ],
+        "title": "MatchOut"
       },
       "PatchItemsIn": {
         "properties": {

@@ -12,6 +12,7 @@ from worklog.journal.application.edit_transcript import edit_transcript
 from worklog.journal.application.get_or_create_journal import get_or_create_journal
 from worklog.journal.application.update_items import ItemOp, update_items
 from worklog.journal.domain.journal import Journal
+from worklog.journal.infrastructure.orm import JournalRow
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.journal.presentation.schemas import (
     CloseIn,
@@ -19,6 +20,7 @@ from worklog.journal.presentation.schemas import (
     JournalListOut,
     JournalOut,
     JournalSummaryOut,
+    MatchOut,
     PatchItemsIn,
     RecordingOut,
     SectionCountOut,
@@ -96,27 +98,35 @@ def list_journals(
     session: SessionDep,
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 20,
+    q: Annotated[str, Query(max_length=100)] = "",
 ) -> JournalListOut:
-    """일지 목록. 최신순, 칸별 항목 수 요약."""
+    """일지 목록. 최신순, 칸별 항목 수 요약. q가 있으면 그 말이 들어간 일지만."""
     repo = JournalRepository(session)
-    rows, total = repo.list_page(page, size)
+    found: dict[int, list[tuple[str, str]]] = {}
+    if q.strip():
+        found = repo.search_items(q.strip())
+        rows = repo.get_rows(list(found)[(page - 1) * size : page * size])
+        total = len(found)
+    else:
+        rows, total = repo.list_page(page, size)
     counts = repo.count_items([r.id for r in rows])
-    return JournalListOut(
-        items=[
-            JournalSummaryOut(
-                date=r.journal_date,
-                status=r.status,
-                sections=[
-                    SectionCountOut(key=s.key, label=s.label, count=counts.get((r.id, s.key), 0))
-                    for s in TemplateRepository(session)
-                    .get(r.template_code, r.template_version)
-                    .sections
-                ],
-            )
-            for r in rows
-        ],
-        total=total,
-    )
+
+    def summary(r: JournalRow) -> JournalSummaryOut:
+        template = TemplateRepository(session).get(r.template_code, r.template_version)
+        labels = {s.key: s.label for s in template.sections}
+        return JournalSummaryOut(
+            date=r.journal_date,
+            status=r.status,
+            sections=[
+                SectionCountOut(key=key, label=label, count=counts.get((r.id, key), 0))
+                for key, label in labels.items()
+            ],
+            matches=[
+                MatchOut(label=labels[key], content=content) for key, content in found.get(r.id, [])
+            ],
+        )
+
+    return JournalListOut(items=[summary(r) for r in rows], total=total)
 
 
 @router.get("/journals/{journal_date}", response_model=JournalOut)

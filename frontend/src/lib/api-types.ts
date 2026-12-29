@@ -64,7 +64,7 @@ export interface paths {
         };
         /**
          * List Journals
-         * @description 일지 목록. 최신순, 칸별 항목 수 요약.
+         * @description 일지 목록. 최신순, 칸별 항목 수 요약. q가 있으면 그 말이 들어간 일지만.
          */
         get: operations["list_journals_api_journals_get"];
         put?: never;
@@ -375,6 +375,15 @@ export interface components {
             status: "OPEN" | "CLOSED";
             /** Sections */
             sections: components["schemas"]["SectionCountOut"][];
+            /** Matches */
+            matches: components["schemas"]["MatchOut"][];
+        };
+        /** MatchOut */
+        MatchOut: {
+            /** Label */
+            label: string;
+            /** Content */
+            content: string;
         };
         /** PatchItemsIn */
         PatchItemsIn: {
@@ -551,6 +560,7 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
+                q?: string;
             };
             header?: never;
             path?: never;

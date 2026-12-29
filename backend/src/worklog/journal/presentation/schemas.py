@@ -52,10 +52,16 @@ class SectionCountOut(BaseModel):
     count: int
 
 
+class MatchOut(BaseModel):
+    label: str  # 칸 이름
+    content: str
+
+
 class JournalSummaryOut(BaseModel):
     date: date
     status: Literal["OPEN", "CLOSED"]
     sections: list[SectionCountOut]
+    matches: list[MatchOut]  # 검색어가 들어간 항목. 검색하지 않으면 빈 목록
 
 
 class JournalListOut(BaseModel):

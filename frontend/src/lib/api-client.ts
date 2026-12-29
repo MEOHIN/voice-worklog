@@ -51,8 +51,8 @@ const json = (method: string, data: unknown): RequestInit => ({
 
 export const api = {
   getJournal: (date: string) => request<Journal>(`/api/journals/${date}`),
-  listJournals: (page: number, size: number) =>
-    request<JournalList>(`/api/journals?page=${page}&size=${size}`),
+  listJournals: (page: number, size: number, q: string) =>
+    request<JournalList>(`/api/journals?page=${page}&size=${size}&q=${encodeURIComponent(q)}`),
   getPdf: async (date: string) => (await send(`/api/journals/${date}/pdf`)).blob(),
   getStatus: (date: string) => request<JournalStatus>(`/api/journals/${date}/status`),
   patchItems: (date: string, ops: ItemOp[]) =>
