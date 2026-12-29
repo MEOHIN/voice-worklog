@@ -1,9 +1,10 @@
 "use client";
 
 // 하루 일지 한 장. 날짜 없이 쓰면 오늘 화면(S01)이고, 날짜를 주면 지난 일지 편집(S02)이나 읽기(S04)다.
-// 오늘: 칸 고르고 녹음 → 정지하면 바로 업로드 → 고른 칸에 항목이 채워짐 → 바로 고침.
+// 오늘: 녹음 → 정지하면 바로 업로드 → 내용에 맞는 칸에 항목이 채워짐 → 바로 고침.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { badge, button, Icon, link, Notice } from "@/components/ui";
 import { api, ApiError, type ItemOp, type Journal, type Recording } from "@/lib/api-client";
 import { formatKoreanDate, formatKoreanDateTime, todayLocal } from "@/lib/date";
 import { RecorderBar } from "@/features/recording/RecorderBar";
@@ -14,14 +15,13 @@ import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { isInProgress, useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
 // shortcut: 화면에만 들고 있어 탭을 닫으면 사라진다. 자주 잃으면 IndexedDB에 저장한다
-type Unsent = { audio: Blob; date: string; section: string | null };
+type Unsent = { audio: Blob; date: string };
 
 type Props = { pastDate?: string; readOnly?: boolean };
 
 export function JournalDay({ pastDate, readOnly = false }: Props) {
   const [journal, setJournal] = useState<Journal | null>(null);
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
-  const [selected, setSelected] = useState<string | null>(null); // 처음에는 자유 녹음
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{
     date: string;
@@ -86,7 +86,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
 
   const send = useCallback(async (rec: Unsent) => {
     try {
-      const res = await api.uploadRecording(rec.date, rec.audio, rec.section);
+      const res = await api.uploadRecording(rec.date, rec.audio);
       // 서버 응답을 기다리지 않고 자리표시 카드를 바로 띄운다
       setJournal((j) =>
         j?.date === rec.date
@@ -97,7 +97,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
                 {
                   id: res.recording_id,
                   status: res.status,
-                  section: rec.section,
+                  section: null,
                   error_message: null,
                 },
               ],
@@ -112,9 +112,9 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
 
   const onRecorded = useCallback(
     (audio: Blob) => {
-      if (date) void send({ audio, date, section: selected });
+      if (date) void send({ audio, date });
     },
-    [date, selected, send],
+    [date, send],
   );
 
   const resend = async () => {
@@ -170,97 +170,87 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   const closed = journal?.status === "CLOSED";
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-4 pt-7 pb-12 sm:px-6">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-heading-s sm:text-heading">
           {date ? formatKoreanDate(date) : "오늘"} 업무일지
         </h1>
         {journal && (
-          <span className="text-sm text-gray-500">{closed ? "마감됨" : "작성 중"}
+          <span
+            className={`${badge} ${closed ? "bg-fill-strong text-ink-sub" : "bg-brand-weak text-brand-strong"}`}
+          >
+            {closed ? "마감됨" : "작성 중"}
             {!readOnly && " · 자동 저장"}
           </span>
         )}
       </header>
 
       {pastDate && (
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-blue-700">
+        <nav className="flex flex-wrap items-center gap-x-5 gap-y-3">
           {readOnly ? (
             <>
-              <Link href="/journals" className="hover:underline">
+              <Link href="/journals" className={link}>
                 목록
               </Link>
               {journal?.prev_date && (
-                <Link href={`/journals/${journal.prev_date}`} className="hover:underline">
-                  ← {formatKoreanDate(journal.prev_date)}
+                <Link href={`/journals/${journal.prev_date}`} className={link}>
+                  <Icon name="left" />
+                  {formatKoreanDate(journal.prev_date)}
                 </Link>
               )}
               {journal?.next_date && (
-                <Link href={`/journals/${journal.next_date}`} className="hover:underline">
-                  {formatKoreanDate(journal.next_date)} →
+                <Link href={`/journals/${journal.next_date}`} className={link}>
+                  {formatKoreanDate(journal.next_date)}
+                  <Icon name="right" />
                 </Link>
               )}
               {journal && (
                 <Link
                   href={date === todayLocal() ? "/today" : `/journals/${date}/edit`}
-                  className="ml-auto font-semibold hover:underline"
+                  className={`${button("weak", "m")} ml-auto`}
                 >
                   고치기
                 </Link>
               )}
             </>
           ) : (
-            <Link href={`/journals/${pastDate}`} className="hover:underline">
-              ← 읽기 화면으로
+            <Link href={`/journals/${pastDate}`} className={link}>
+              <Icon name="left" />
+              읽기 화면으로
             </Link>
           )}
         </nav>
       )}
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">
+        <Notice tone="danger" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
 
       {nothingFound && (
-        <p
-          className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900"
+        <Notice
+          tone="warning"
           role="status"
+          action={{ label: "닫기", onClick: () => setNothingFound(false) }}
         >
           정리할 내용을 찾지 못했어요. 다시 말하거나 직접 추가해 주세요.
-          <button
-            type="button"
-            className="ml-3 shrink-0 font-semibold underline"
-            onClick={() => setNothingFound(false)}
-          >
-            닫기
-          </button>
-        </p>
+        </Notice>
       )}
 
       {unsent.length > 0 && (
-        <p
-          className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900"
-          role="alert"
-        >
+        <Notice tone="warning" role="alert" action={{ label: "다시 보내기", onClick: resend }}>
           보내지 못한 녹음 {unsent.length}개가 있어요. 이 화면을 닫으면 사라져요.
-          <button type="button" className="shrink-0 font-semibold underline" onClick={resend}>
-            다시 보내기
-          </button>
-        </p>
+        </Notice>
       )}
 
       {!pastDate && journal?.unclosed_date && (
-        <p className="flex items-center justify-between rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">
+        <Notice
+          tone="warning"
+          action={{ label: "마감하기", onClick: () => close(journal.unclosed_date!) }}
+        >
           {formatKoreanDate(journal.unclosed_date)} 일지를 마감하지 않았어요
-          <button
-            type="button"
-            className="shrink-0 font-semibold underline"
-            onClick={() => close(journal.unclosed_date!)}
-          >
-            마감하기
-          </button>
-        </p>
+        </Notice>
       )}
 
       {confirming && (
@@ -284,9 +274,6 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
         <>
           {!pastDate && (
             <RecorderBar
-              sections={journal.sections}
-              selected={selected}
-              onSelect={setSelected}
               onRecorded={onRecorded}
             />
           )}
@@ -321,7 +308,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
             />
           )}
           {readOnly && (
-            <p className="text-xs text-gray-500">
+            <p className="text-small text-ink-sub">
               양식 버전 {journal.template_version} · 녹음 {journal.recordings.length}개
               {journal.closed_at && ` · ${formatKoreanDateTime(journal.closed_at)} 마감`}
             </p>
@@ -331,7 +318,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
             {!closed && !readOnly && (
               <button
                 type="button"
-                className="rounded-lg bg-gray-900 px-4 py-2 font-semibold text-white hover:bg-gray-700"
+                className={`${button("dark", "l")} max-sm:flex-1`}
                 // 누르는 순간 편집 칸이 닫히면 버튼이 밀려 클릭이 빗나간다
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => close(journal.date)}
@@ -342,7 +329,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
           </div>
         </>
       ) : (
-        !error && <p className="text-gray-500">일지를 불러오고 있어요…</p>
+        !error && <p className="text-ink-sub">일지를 불러오고 있어요…</p>
       )}
     </main>
   );

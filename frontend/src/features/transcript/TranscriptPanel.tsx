@@ -2,6 +2,7 @@
 
 // 받아 적은 말: 근거 부분을 표시하고, 잘못 받아 적은 글자를 고친다.
 import { useEffect, useState } from "react";
+import { button, field } from "@/components/ui";
 import { api, ApiError, type Item } from "@/lib/api-client";
 
 type Props = {
@@ -19,7 +20,7 @@ function Highlighted({ text, item }: { text: string; item: Item | undefined }) {
   return (
     <>
       {chars.slice(0, item.evidence_start).join("")}
-      <mark className="rounded bg-yellow-200">
+      <mark>
         {chars.slice(item.evidence_start, item.evidence_end).join("")}
       </mark>
       {chars.slice(item.evidence_end).join("")}
@@ -67,24 +68,22 @@ export function TranscriptPanel({
     }
   };
 
-  const button = "rounded-lg border border-gray-300 px-3 py-1.5 disabled:opacity-50";
-
   return (
     <section
       aria-labelledby="transcript-title"
-      className="sticky bottom-4 rounded-xl border border-gray-200 bg-white p-4 shadow-lg"
+      className="sticky bottom-4 rounded-sheet bg-surface p-5 shadow-float sm:p-6"
     >
       <div className="mb-2 flex items-center justify-between">
-        <h2 id="transcript-title" className="font-semibold text-gray-800">
+        <h2 id="transcript-title" className="text-title">
           받아 적은 말
         </h2>
-        <button type="button" className="text-sm text-gray-500 hover:underline" onClick={onClose}>
+        <button type="button" className={button("secondary", "s")} onClick={onClose}>
           닫기
         </button>
       </div>
 
       {error && (
-        <p className="mb-2 text-sm text-red-700" role="alert">
+        <p className="mb-2 text-body text-danger-strong" role="alert">
           {error}
         </p>
       )}
@@ -93,23 +92,23 @@ export function TranscriptPanel({
         <textarea
           autoFocus
           aria-label="받아 적은 말 고치기"
-          className="w-full rounded border border-blue-300 p-2 text-sm outline-none"
+          className={`w-full px-4 py-3 ${field}`}
           rows={4}
           value={draft}
           disabled={busy}
           onChange={(e) => setDraft(e.target.value)}
         />
       ) : (
-        <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-gray-700">
+        <p className="max-h-40 max-w-[75ch] overflow-y-auto whitespace-pre-wrap text-ink-sub">
           {text === null ? !error && "불러오고 있어요…" : <Highlighted text={text} item={item} />}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {readOnly ? null : draft === null ? (
           <button
             type="button"
-            className={button}
+            className={button("secondary", "m")}
             disabled={text === null}
             onClick={() => setDraft(text)}
           >
@@ -119,7 +118,7 @@ export function TranscriptPanel({
           <>
             <button
               type="button"
-              className={button}
+              className={button("secondary", "m")}
               disabled={busy || !draft.trim()}
               onClick={() => save(false)}
             >
@@ -127,16 +126,16 @@ export function TranscriptPanel({
             </button>
             <button
               type="button"
-              className="rounded-lg bg-blue-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+              className={button("primary", "m")}
               disabled={busy || !draft.trim()}
               onClick={() => save(true)}
             >
               저장하고 다시 정리
             </button>
-            <button type="button" className={button} disabled={busy} onClick={() => setDraft(null)}>
+            <button type="button" className={button("secondary", "m")} disabled={busy} onClick={() => setDraft(null)}>
               취소
             </button>
-            <span className="text-xs text-gray-500">
+            <span className="text-small text-ink-muted">
               다시 정리하면 이 녹음의 항목이 새로 만들어져요. 직접 고친 항목은 그대로 남아요.
             </span>
           </>

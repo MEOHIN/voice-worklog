@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { NavLinks, Tabs } from "./NavLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,17 +13,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <nav className="border-b border-gray-200 bg-white">
-          <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
-            <Link href="/today" className="font-bold text-gray-900">
+        <nav className="border-b border-line bg-surface">
+          <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 sm:px-6">
+            <Link href="/today" className="flex h-14 items-center text-title font-bold">
               음성 업무일지
             </Link>
-            <Link href="/today" className="text-sm text-gray-600 hover:text-gray-900">
-              오늘
-            </Link>
-            <Link href="/journals" className="text-sm text-gray-600 hover:text-gray-900">
-              지난 일지
-            </Link>
+            <Suspense fallback={<Tabs />}>
+              <NavLinks />
+            </Suspense>
           </div>
         </nav>
         {children}

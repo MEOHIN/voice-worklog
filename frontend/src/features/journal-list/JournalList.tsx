@@ -3,6 +3,7 @@
 // 일지 목록(S03): 최신순, 칸별 항목 수. 쪽 번호와 검색어는 주소(?page=2&q=배포)에 두어 뒤로 가기가 된다.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { badge, Icon, link, Notice } from "@/components/ui";
 import { api, ApiError, type JournalList as Data } from "@/lib/api-client";
 import { formatKoreanDate } from "@/lib/date";
 
@@ -14,9 +15,7 @@ function Marked({ text, q }: { text: string; q: string }) {
   const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i"));
   return parts.map((part, i) =>
     i % 2 ? (
-      <mark key={i} className="rounded bg-yellow-200">
-        {part}
-      </mark>
+      <mark key={i}>{part}</mark>
     ) : (
       part
     ),
@@ -44,31 +43,25 @@ export function JournalList({ page, q }: { page: number; q: string }) {
 
   if (error)
     return (
-      <p
-        className="flex items-center justify-between rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700"
-        role="alert"
-      >
+      <Notice tone="danger" role="alert" action={{ label: "다시 시도", onClick: load }}>
         {error}
-        <button type="button" className="shrink-0 font-semibold underline" onClick={load}>
-          다시 시도
-        </button>
-      </p>
+      </Notice>
     );
-  if (!data) return <p className="text-gray-500">목록을 불러오고 있어요…</p>;
+  if (!data) return <p className="text-ink-sub">목록을 불러오고 있어요…</p>;
   if (data.total === 0 && q)
     return (
-      <p className="text-gray-600">
+      <p className="rounded-section bg-surface p-6 text-ink-sub">
         “{q}”이(가) 들어간 항목이 없어요.{" "}
-        <Link href="/journals" className="font-semibold text-blue-700 underline">
+        <Link href="/journals" className={link}>
           전체 보기
         </Link>
       </p>
     );
   if (data.total === 0)
     return (
-      <p className="text-gray-600">
+      <p className="rounded-section bg-surface p-6 text-ink-sub">
         아직 일지가 없어요.{" "}
-        <Link href="/today" className="font-semibold text-blue-700 underline">
+        <Link href="/today" className={link}>
           오늘 일지 쓰기
         </Link>
       </p>
@@ -81,45 +74,45 @@ export function JournalList({ page, q }: { page: number; q: string }) {
   return (
     <>
       {q && (
-        <p className="text-sm text-gray-600">
+        <p className="text-ink-sub">
           일지 {data.total}개에서 찾았어요.{" "}
-          <Link href="/journals" className="text-blue-700 underline">
+          <Link href="/journals" className={link}>
             전체 보기
           </Link>
         </p>
       )}
-      <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+      <ul className="divide-y divide-line overflow-hidden rounded-section bg-surface">
         {data.items.map((j) => (
           <li key={j.date}>
             <Link
               href={`/journals/${j.date}`}
-              className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-3 hover:bg-gray-50"
+              className="press flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-4 transition-colors -outline-offset-2 hover:bg-fill sm:px-6"
             >
-              <span className="font-semibold text-gray-900">
+              <span className="text-title">
                 {j.date.slice(0, 4)}년 {formatKoreanDate(j.date)}
               </span>
               <span
-                className={`text-xs ${j.status === "CLOSED" ? "text-gray-500" : "font-semibold text-amber-700"}`}
+                className={`${badge} ${j.status === "CLOSED" ? "bg-fill text-ink-sub" : "bg-brand-weak text-brand-strong"}`}
               >
                 {j.status === "CLOSED" ? "마감됨" : "작성 중"}
               </span>
-              <span className="flex flex-wrap gap-x-4 text-sm text-gray-600 sm:ml-auto">
+              <span className="flex flex-wrap gap-x-4 text-small text-ink-sub tabular-nums max-sm:w-full sm:ml-auto">
                 {j.sections.map((s) => (
-                  <span key={s.key} className={s.count ? "" : "text-gray-400"}>
+                  <span key={s.key} className={s.count ? "font-semibold" : "text-ink-muted"}>
                     {s.label} {s.count}
                   </span>
                 ))}
               </span>
               {j.matches.length > 0 && (
-                <span className="w-full space-y-1 text-sm text-gray-800">
+                <span className="w-full space-y-1 text-body text-ink">
                   {j.matches.slice(0, MAX_MATCHES).map((m, i) => (
                     <span key={i} className="block">
-                      <span className="text-gray-500">{m.label}</span>{" "}
+                      <span className="text-small text-ink-muted">{m.label}</span>{" "}
                       <Marked text={m.content} q={q} />
                     </span>
                   ))}
                   {j.matches.length > MAX_MATCHES && (
-                    <span className="block text-gray-500">
+                    <span className="block text-small text-ink-muted">
                       외 {j.matches.length - MAX_MATCHES}건
                     </span>
                   )}
@@ -132,20 +125,22 @@ export function JournalList({ page, q }: { page: number; q: string }) {
       {(lastPage > 1 || page > lastPage) && (
         <nav
           aria-label="쪽 이동"
-          className="flex items-center justify-center gap-4 text-sm text-gray-600"
+          className="flex items-center justify-center gap-4 text-ink-sub tabular-nums"
         >
           {page > 1 && (
             <Link
               href={pageHref(Math.min(page - 1, lastPage))}
-              className="text-blue-700 hover:underline"
+              className={link}
             >
-              ← 최근
+              <Icon name="left" />
+              최근
             </Link>
           )}
           {page} / {lastPage}
           {page < lastPage && (
-            <Link href={pageHref(page + 1)} className="text-blue-700 hover:underline">
-              이전 일지 →
+            <Link href={pageHref(page + 1)} className={link}>
+              이전 일지
+              <Icon name="right" />
             </Link>
           )}
         </nav>

@@ -178,7 +178,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>섹션(칸)</td><td>Section</td><td>양식이 정의한 칸. 기본 양식은 4칸</td></tr>
 <tr><td>양식</td><td>FormTemplate</td><td>섹션 구성과 설명을 담은 JSON 데이터</td></tr>
 <tr><td>녹음</td><td>Recording</td><td>한 번의 음성 업로드. 일지 1건에 여러 개 가능</td></tr>
-<tr><td>칸 지정 녹음 / 자유 녹음</td><td>target_section</td><td>어느 칸에 대한 말인지 고르고 녹음 / 고르지 않고 녹음해 LLM이 나눔</td></tr>
+<tr><td>칸 지정 녹음 / 자유 녹음</td><td>target_section</td><td>어느 칸에 대한 말인지 고르고 녹음 / 고르지 않고 녹음해 LLM이 나눔. 12/29부터 화면은 자유 녹음만 쓰고, 칸 지정은 API에만 남음</td></tr>
 <tr><td>용어 힌트</td><td>stt_terms</td><td>STT가 틀리기 쉬운 단어 목록. 양식별 기본값 + 사용자 추가</td></tr>
 <tr><td>전사본</td><td>Transcript</td><td>STT가 만든 텍스트</td></tr>
 <tr><td>분류</td><td>Classification</td><td>LLM이 전사본을 섹션별 항목으로 나누는 작업</td></tr>
@@ -360,6 +360,7 @@ voice-worklog/
 │   │   ├── journal-board/           SectionBoard.tsx(4칸), ItemCard.tsx
 │   │   ├── recording/ · processing-status/ · transcript/
 │   │   └── journal-close/ · journal-list/ · journal-export/
+│   ├── components/ui.tsx            버튼·입력칸·배지·안내·아이콘 (색과 글자 크기는 app/globals.css)
 │   └── lib/                         api-client.ts, api-types.ts(OpenAPI에서 생성), date.ts
 └── data/                            (Git 제외) worklog.db · audio/ · logs/
 </pre>
@@ -405,7 +406,7 @@ ORDER BY i.section_key, i.position;
 <tr><td>GET</td><td><code>/api/templates/{code}</code></td><td>양식 상세(최신 버전)</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}</code></td><td>일지 조회 — 오늘 날짜면 없을 때 생성 + 이월</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/journals?q&amp;page&amp;size</code></td><td>목록·키워드 검색(최신순, 칸별 항목 수, 찾은 항목). 기간·칸·상태 필터는 보류</td><td>200 (items, total)</td></tr>
-<tr><td>POST</td><td><code>/api/journals/{date}/recordings</code></td><td>녹음 업로드(<code>section</code> 선택: 칸 지정, 생략 시 자유) → 백그라운드 전사·분류 시작</td><td>202 (recording_id, status)</td></tr>
+<tr><td>POST</td><td><code>/api/journals/{date}/recordings</code></td><td>녹음 업로드(<code>section</code> 선택: 칸 지정, 생략 시 자유. 화면은 항상 생략) → 백그라운드 전사·분류 시작</td><td>202 (recording_id, status)</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}/status</code></td><td>처리 중 녹음 폴링(1초, 가벼운 응답)</td><td>200 (recordings[{id, status, section, error_message}])</td></tr>
 <tr><td>PATCH</td><td><code>/api/journals/{date}/items</code></td><td>항목 일괄 변경(추가·수정·삭제·이동·근거 확인·'진행 중' 완료)</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 조회(현재본·원본)</td><td>200</td></tr>

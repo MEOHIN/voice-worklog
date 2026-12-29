@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Dots, field, Notice } from "@/components/ui";
 import type { Item, Recording, Section } from "@/lib/api-client";
 import { isInProgress } from "@/features/processing-status/useJournalPolling";
 import { ItemCard } from "./ItemCard";
@@ -28,22 +29,20 @@ const STATUS_TEXT: Record<string, string> = {
 
 function PendingCard({ status }: { status: string }) {
   return (
-    <li className="animate-pulse rounded-lg border border-dashed border-blue-300 bg-blue-50 p-3 text-sm text-blue-700">
+    <li className="flex items-center justify-between gap-3 py-3 font-semibold text-brand-strong">
       {STATUS_TEXT[status] ?? "정리하고 있어요…"}
+      <Dots />
     </li>
   );
 }
 
 function FailedCard({ reason, onRetry }: { reason: string | null; onRetry: () => void }) {
   return (
-    <li className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-      <span>
-        정리하지 못했어요
-        {reason && <span className="block text-xs">{reason}</span>}
-      </span>
-      <button type="button" className="ml-3 shrink-0 font-semibold underline" onClick={onRetry}>
-        다시 시도
-      </button>
+    <li className="py-3">
+      <Notice tone="danger" action={{ label: "다시 시도", onClick: onRetry }}>
+        <span className="font-semibold">정리하지 못했어요</span>
+        {reason && <span className="block text-small">{reason}</span>}
+      </Notice>
     </li>
   );
 }
@@ -52,7 +51,8 @@ function AddItem({ onAdd }: { onAdd: (content: string) => void }) {
   const [text, setText] = useState("");
   return (
     <input
-      className="w-full rounded-lg border border-dashed border-gray-300 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-gray-400 focus:border-blue-400 focus:bg-white"
+      className={`h-12 w-full px-4 ${field}`}
+      aria-label="직접 추가"
       placeholder="+ 직접 추가"
       value={text}
       onChange={(e) => setText(e.target.value)}
@@ -71,11 +71,11 @@ export function SectionBoard(props: Props) {
   const free = recordings.filter((r) => r.section === null);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {free.some(isInProgress) && (
-        <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-          자유 녹음을 {STATUS_TEXT[free.find(isInProgress)!.status]} 알맞은 칸에 나눠 넣을게요.
-        </p>
+        <Notice tone="info" role="status">
+          {STATUS_TEXT[free.find(isInProgress)!.status]} 알맞은 칸에 나눠 넣을게요.
+        </Notice>
       )}
       {free
         .filter((r) => r.status === "FAILED")
@@ -89,12 +89,12 @@ export function SectionBoard(props: Props) {
           const sectionItems = items.filter((i) => i.section_key === s.key);
           const recs = recordings.filter((r) => r.section === s.key);
           return (
-            <section key={s.key} className="rounded-xl bg-gray-50 p-3">
-              <h2 className="mb-2 flex items-baseline justify-between font-semibold text-gray-800">
+            <section key={s.key} className="flex flex-col rounded-section bg-surface p-5">
+              <h2 className="mb-1 flex items-baseline justify-between text-title font-bold">
                 {s.label}
-                <span className="text-xs font-normal text-gray-400">{sectionItems.length}</span>
+                <span className="text-small font-semibold text-ink-muted tabular-nums">{sectionItems.length}</span>
               </h2>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-line">
                 {sectionItems.map((item) => (
                   <ItemCard
                     key={item.id}
@@ -123,7 +123,7 @@ export function SectionBoard(props: Props) {
                   ))}
               </ul>
               {!readOnly && (
-                <div className="mt-2">
+                <div className="mt-3">
                   <AddItem onAdd={(content) => props.onAdd(s.key, content)} />
                 </div>
               )}

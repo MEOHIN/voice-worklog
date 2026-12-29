@@ -69,7 +69,7 @@ cd frontend && npm run typecheck && npm run lint
 
 ## 기술 스택
 
-Next.js(React · TypeScript) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · OpenAI `gpt-transcribe`(STT) · Claude Opus 5.5(분류) · Playwright(PDF)
+Next.js(React · TypeScript · Tailwind, 글꼴 Pretendard) · FastAPI(Python 3.12) · SQLite + SQLAlchemy · OpenAI `gpt-transcribe`(STT) · Claude Opus 5.5(분류) · Playwright(PDF)
 
 ## 설계 문서
 

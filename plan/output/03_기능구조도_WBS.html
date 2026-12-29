@@ -105,7 +105,7 @@ tr.l4 td{color:#3b424a;font-size:13.5px}
 <tr class="l4"><td class="code">3.1.2.2</td><td class="name"><span class="g">│ │ ├─</span> 일시정지·재개</td><td></td><td><span class="tag opt">선택</span></td></tr>
 <tr class="l4"><td class="code">3.1.2.3</td><td class="name"><span class="g">│ │ └─</span> 경과 시간·입력 레벨 표시</td><td>녹음 중임을 알 수 있게</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">3.1.3</td><td class="name"><span class="g">│ ├─</span> 정지 즉시 자동 업로드</td><td>정지하면 바로 업로드(다시 듣기 단계 없음). 처리 중에도 다음 녹음 가능</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr class="l3"><td class="code">3.1.4</td><td class="name"><span class="g">│ └─</span> 녹음 칸 선택</td><td>녹음 전 칸 선택(오늘 할 일·진행 중·오늘 한 일·내일 할 일) 또는 자유. 하루 여러 번 녹음. 시간대별 루틴 안내(아침 오늘 할 일 / 저녁 오늘 한 일·내일 할 일)</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr class="l3"><td class="code">3.1.4</td><td class="name"><span class="g">│ └─</span> 녹음 칸 선택</td><td>12/29 제거: 써 보니 불필요해 녹음 버튼 하나만 둠(모든 녹음은 자유 녹음). 하루 여러 번 녹음. 시간대별 루틴 안내(아침 오늘 할 일 / 저녁 오늘 한 일·내일 할 일)</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l2"><td class="code">3.2</td><td class="name"><span class="g">├─</span> 업로드·저장</td><td>서버 수신과 보관</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">3.2.1</td><td class="name"><span class="g">│ ├─</span> 업로드 API</td><td>multipart, <code>section</code>(선택), MIME·크기(20MB) 검증, 202 응답</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">3.2.2</td><td class="name"><span class="g">│ ├─</span> 오디오 파일 저장</td><td>UUID 파일명, data/audio, 원본 계속 보관</td><td><span class="tag mvp">MVP</span></td></tr>
@@ -196,7 +196,7 @@ tr.l4 td{color:#3b424a;font-size:13.5px}
 <tr class="l3"><td class="code">7.2.2</td><td class="name"><span class="g">│ ├─</span> API 클라이언트</td><td>fetch 래퍼, 오류 코드 → 사용자 메시지</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">7.2.3</td><td class="name"><span class="g">│ └─</span> 상태 폴링 훅</td><td>처리 중 녹음이 없으면 중단, 완료 시 항목 등장 애니메이션</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l2"><td class="code">7.3</td><td class="name"><span class="g">└─</span> 공통 상태 표시</td><td>로딩·빈 화면·오류·토스트</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr class="l3"><td class="code">7.3.1</td><td class="name"><span class="g">  ├─</span> 바로 반응 연출</td><td>정지 즉시 고른 칸에 자리표시 카드(반짝이는 빈 줄) → 항목으로 하나씩 바뀜. 4칸은 모두 펼쳐 둠(고른 칸만 펼치기는 실사용 후 12/28에 결정)</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr class="l3"><td class="code">7.3.1</td><td class="name"><span class="g">  ├─</span> 바로 반응 연출</td><td>정지 즉시 보드 위에 "듣고 있어요…" 표시 → 알맞은 칸에 항목이 나타남. 4칸은 모두 펼쳐 둠</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">7.3.2</td><td class="name"><span class="g">  ├─</span> 사용자 언어</td><td>전사·분류 같은 기술 용어 대신 "듣고 있어요 / 정리하고 있어요 / 받아 적은 말"</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">7.3.3</td><td class="name"><span class="g">  └─</span> 실시간 자막</td><td>말하는 동안 받아 적은 글 표시(스트리밍 STT·WebSocket)</td><td><span class="tag st2">2단계</span></td></tr>
 

@@ -59,11 +59,10 @@ export const api = {
     request<Journal>(`/api/journals/${date}/items`, json("PATCH", { ops })),
   closeJournal: (date: string, confirm_unverified: boolean) =>
     request<Journal>(`/api/journals/${date}/close`, json("POST", { confirm_unverified })),
-  uploadRecording: (date: string, audio: Blob, section: string | null) => {
+  uploadRecording: (date: string, audio: Blob) => {
     const form = new FormData();
     const ext = audio.type.includes("mp4") ? "m4a" : "webm";
     form.append("file", audio, `recording.${ext}`);
-    if (section) form.append("section", section);
     return request<UploadResult>(`/api/journals/${date}/recordings`, { method: "POST", body: form });
   },
   getTranscript: (id: number) => request<Transcript>(`/api/recordings/${id}/transcript`),

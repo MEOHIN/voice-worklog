@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { button, Dots } from "@/components/ui";
 import { api } from "@/lib/api-client";
 
 export function PdfButton({ date, onError }: { date: string; onError: (e: unknown) => void }) {
@@ -25,11 +26,12 @@ export function PdfButton({ date, onError }: { date: string; onError: (e: unknow
   return (
     <button
       type="button"
-      className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+      className={button("primary", "l")}
       disabled={busy}
       onClick={download}
     >
       {busy ? "PDF 만드는 중…" : "PDF 받기"}
+      {busy && <Dots />}
     </button>
   );
 }

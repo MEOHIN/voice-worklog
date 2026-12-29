@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { button } from "@/components/ui";
 
 type Props = {
   items: { id: number; content: string }[];
@@ -17,31 +18,23 @@ export function CloseConfirmDialog({ items, onReview, onConfirm, onCancel }: Pro
     <dialog
       ref={ref}
       aria-labelledby="close-confirm-title"
-      className="m-auto w-full max-w-md rounded-xl p-6 shadow-xl backdrop:bg-black/40"
+      className="m-auto w-full max-w-md rounded-sheet bg-surface p-6 text-ink shadow-float backdrop:bg-black/56 max-sm:mb-0 max-sm:max-w-full max-sm:rounded-b-none max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       onCancel={onCancel}
     >
-      <h2 id="close-confirm-title" className="font-semibold text-gray-900">
+      <h2 id="close-confirm-title" className="text-title font-bold">
         말한 내용에서 근거를 찾지 못한 항목이 {items.length}건 있어요
       </h2>
-      <ul className="mt-3 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-gray-700">
+      <ul className="mt-3 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 text-body text-ink-sub">
         {items.map((i) => (
           <li key={i.id}>{i.content}</li>
         ))}
       </ul>
-      <div className="mt-5 flex justify-end gap-2 text-sm">
-        <button
-          type="button"
-          className="rounded-lg border border-gray-300 px-3 py-2"
-          onClick={onReview ?? onCancel}
-        >
-          {onReview ? "항목 보러 가기" : "취소"}
-        </button>
-        <button
-          type="button"
-          className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white"
-          onClick={onConfirm}
-        >
+      <div className="mt-6 flex flex-col gap-2">
+        <button type="button" className={button("primary", "l")} onClick={onConfirm}>
           그대로 마감
+        </button>
+        <button type="button" className={button("secondary", "l")} onClick={onReview ?? onCancel}>
+          {onReview ? "항목 보러 가기" : "취소"}
         </button>
       </div>
     </dialog>

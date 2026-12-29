@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { badge as badgeShape, button, field, Icon } from "@/components/ui";
 import type { Item, Section } from "@/lib/api-client";
 
 type Props = {
@@ -16,10 +17,10 @@ type Props = {
 };
 
 const EVIDENCE_BADGE = {
-  VERIFIED: { text: "근거 ✓", style: "bg-green-50 text-green-700" },
-  FUZZY: { text: "근거 유사", style: "bg-gray-100 text-gray-600" },
-  NOT_FOUND: { text: "⚠ 근거 없음", style: "bg-amber-100 text-amber-800" },
-};
+  VERIFIED: { text: "근거", icon: "check", style: "bg-success-weak text-success" },
+  FUZZY: { text: "근거 유사", icon: null, style: "bg-fill text-ink-sub" },
+  NOT_FOUND: { text: "근거 없음", icon: "alert", style: "bg-warning-weak text-warning-strong" },
+} as const;
 
 export function ItemCard({
   item,
@@ -51,12 +52,13 @@ export function ItemCard({
   return (
     <li
       id={`item-${item.id}`}
-      className="group animate-[fadein_0.4s_ease-out] rounded-lg border border-gray-200 bg-white p-3 shadow-sm"
+      className="group animate-appear py-3"
     >
       {editing ? (
         <textarea
           autoFocus
-          className="w-full resize-none rounded border border-blue-300 p-1 text-sm outline-none"
+          aria-label="항목 고치기"
+          className={`block w-full resize-none px-3 py-2 ${field}`}
           rows={2}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -74,7 +76,7 @@ export function ItemCard({
         />
       ) : (
         <p
-          className={`text-sm text-gray-800 ${readOnly ? "" : "cursor-text"}`}
+          className={`text-ink ${readOnly ? "" : "cursor-text"}`}
           onClick={() => !readOnly && setEditing(true)}
           title={readOnly ? undefined : "눌러서 고치기"}
         >
@@ -84,7 +86,7 @@ export function ItemCard({
       {item.evidence_quote && (
         <button
           type="button"
-          className="mt-1 block w-full truncate text-left text-xs text-gray-500 hover:text-blue-700 hover:underline"
+          className="mt-1 block w-full truncate text-left text-small text-ink-muted underline-offset-4 hover:text-brand-strong hover:underline"
           title="받아 적은 말 보기"
           onClick={() => onShowTranscript(item)}
         >
@@ -92,20 +94,24 @@ export function ItemCard({
         </button>
       )}
       {item.source === "CARRIED_OVER" && (
-        <span className="mt-1 inline-block rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">
+        <span className={`mt-2 ${badgeShape} bg-brand-weak text-brand-strong`}>
           이월
         </span>
       )}
       {item.completed_at && (
-        <p className="mt-1 text-xs text-blue-700">진행 중에서 완료</p>
+        <p className="mt-1 text-small text-brand-strong">진행 중에서 완료</p>
       )}
       {badge && (
-        <div className="mt-1 flex items-center gap-2 text-xs">
-          <span className={`rounded px-1.5 py-0.5 ${badge.style}`}>{badge.text}</span>
+        <div className="mt-2 flex items-center gap-3 text-small">
+          <span className={`${badgeShape} ${badge.style}`}>
+            {badge.icon === "alert" && <Icon name="alert" />}
+            {badge.text}
+            {badge.icon === "check" && <Icon name="check" />}
+          </span>
           {item.evidence_status === "NOT_FOUND" && !readOnly && (
             <button
               type="button"
-              className="font-semibold text-amber-800 underline"
+              className="hit font-semibold text-warning-strong underline underline-offset-4"
               onClick={() => onAcknowledge(item.id)}
             >
               확인
@@ -114,10 +120,10 @@ export function ItemCard({
         </div>
       )}
       {!readOnly && (
-        <div className="mt-2 flex items-center gap-2 text-xs text-gray-500 opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100 focus-within:opacity-100">
+        <div className="mt-3 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 focus-within:opacity-100">
           <select
             aria-label="칸 옮기기"
-            className="rounded border border-gray-200 bg-white px-1 py-0.5"
+            className="mr-auto h-8 min-w-0 rounded-btn-s bg-fill px-2 text-small font-semibold text-ink-sub hover:bg-fill-strong pointer-coarse:h-11"
             value={item.section_key}
             onChange={(e) => onMove(item.id, e.target.value)}
           >
@@ -130,13 +136,13 @@ export function ItemCard({
           {item.section_key === "in_progress" && (
             <button
               type="button"
-              className="font-semibold text-blue-700 hover:underline"
+              className={button("ghost", "s")}
               onClick={() => onComplete(item.id)}
             >
               완료
             </button>
           )}
-          <button type="button" className="hover:text-red-600" onClick={() => onDelete(item.id)}>
+          <button type="button" className="press hit h-8 shrink-0 rounded-btn-s px-3 text-small font-semibold text-ink-sub transition-colors hover:bg-danger-weak hover:text-danger-strong" onClick={() => onDelete(item.id)}>
             삭제
           </button>
         </div>
