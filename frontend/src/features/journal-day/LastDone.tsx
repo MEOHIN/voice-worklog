@@ -21,7 +21,7 @@ export function LastDone({ journal }: { journal: Journal }) {
           <Icon name="down" size={20} />
         </span>
       </summary>
-      <div className="px-5 pb-4">
+      <div className="max-h-[40vh] overflow-y-auto px-5 pb-4">
         <ul className="mb-3 list-disc space-y-1 pl-5 text-ink-sub">
           {last.contents.map((content, i) => (
             <li key={i}>{content}</li>

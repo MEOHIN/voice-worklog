@@ -17,7 +17,7 @@ export function RecorderBar({ onStart, onRecorded, disabled }: Props) {
   const { recording, seconds, error, start, stop } = useRecorder(onRecorded);
 
   return (
-    <div>
+    <div data-keep={recording || undefined}>
       <div className="flex items-center gap-4">
         {recording ? (
           <button type="button" onClick={stop} className={`${button("dark", "xl")} max-sm:flex-1`}>

@@ -14,7 +14,9 @@ import { LastDone } from "./LastDone";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { isInProgress, useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
-const NOTE_MS = 10_000; // 할 일이 없는 안내는 이만큼 보여 주고 저절로 닫는다
+// 안내는 이만큼 보여 주고 저절로 닫는다. 누를 단추가 있으면 읽고 고를 시간을 더 준다
+const NOTE_MS = 10_000;
+const CHOICE_MS = 30_000;
 const quote = (s: string) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
 
 // shortcut: 화면에만 들고 있어 탭을 닫으면 사라진다. 자주 잃으면 IndexedDB에 저장한다
@@ -27,7 +29,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
-  const [note, setNote] = useState<{ text: string } | null>(null);
+  const [note, setNote] = useState<{ text: string; heard?: string } | null>(null);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
@@ -55,7 +57,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
 
   useEffect(() => {
     if (!note) return;
-    const timer = window.setTimeout(() => setNote(null), NOTE_MS);
+    const timer = window.setTimeout(() => setNote(null), note.heard ? CHOICE_MS : NOTE_MS);
     return () => window.clearTimeout(timer);
   }, [note]);
 
@@ -86,11 +88,12 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
           () => null,
         );
         setNote({
+          heard: heard || undefined,
           text:
             heard === null
               ? "정리할 내용을 찾지 못했어요."
               : heard
-                ? `업무로 보이지 않아 넣지 않았어요. 필요하면 직접 추가해 주세요. 들은 말: “${quote(heard)}”`
+                ? `업무로 보이지 않아 넣지 않았어요. 들은 말: “${quote(heard)}”`
                 : "말소리가 들리지 않았어요. 마이크를 확인하고 다시 녹음해 주세요.",
         });
       });
@@ -166,6 +169,11 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
     patch([{ op: "move", id, section_key, before_id }]);
   };
 
+  const addHeard = (heard: string) => {
+    setNote(null);
+    patch([{ op: "add", section_key: "today_todo", content: heard.slice(0, 2000) }]); // 서버가 받는 길이까지
+  };
+
   const settle = async () => {
     (document.activeElement as HTMLElement | null)?.blur(); // 고치던 칸이 있으면 저장시킨다
     await saving.current;
@@ -188,83 +196,93 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-5 px-4 pt-7 pb-12 sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-heading-s sm:text-heading">
-          {date ? formatKoreanDate(date) : "오늘"} 업무일지
-        </h1>
-        {journal && !readOnly && (
-          <span className={`${badge} bg-brand-weak text-brand-strong`}>자동 저장</span>
-        )}
-      </header>
-
-      {pastDate && (
-        <nav className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          {readOnly ? (
-            <>
-              <Link href="/journals" className={link}>
-                목록
-              </Link>
-              {journal?.prev_date && (
-                <Link href={`/journals/${journal.prev_date}`} className={link}>
-                  <Icon name="left" />
-                  {formatKoreanDate(journal.prev_date)}
-                </Link>
-              )}
-              {journal?.next_date && (
-                <Link href={`/journals/${journal.next_date}`} className={link}>
-                  {formatKoreanDate(journal.next_date)}
-                  <Icon name="right" />
-                </Link>
-              )}
-              {journal && (
-                <Link
-                  href={date === todayLocal() ? "/today" : `/journals/${date}/edit`}
-                  className={`${button("weak", "m")} ml-auto`}
-                >
-                  고치기
-                </Link>
-              )}
-            </>
-          ) : (
-            <Link href={`/journals/${pastDate}`} className={link}>
-              <Icon name="left" />
-              읽기 화면으로
-            </Link>
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-12 sm:px-6">
+      <div className="topbar sticky top-[57px] z-10 -mx-4 space-y-4 bg-canvas px-4 pt-6 pb-2 sm:-mx-6 sm:px-6 [@media(max-height:500px)]:static">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-heading-s sm:text-heading">
+            {date ? formatKoreanDate(date) : "오늘"} 업무일지
+          </h1>
+          {journal && !readOnly && (
+            <span className={`${badge} bg-brand-weak text-brand-strong`}>자동 저장</span>
           )}
-        </nav>
-      )}
+        </header>
 
-      {error && (
-        <Notice tone="danger" role="alert">
-          {error}
-        </Notice>
-      )}
+        {pastDate && (
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            {readOnly ? (
+              <>
+                <Link href="/journals" className={link}>
+                  목록
+                </Link>
+                {journal?.prev_date && (
+                  <Link href={`/journals/${journal.prev_date}`} className={link}>
+                    <Icon name="left" />
+                    {formatKoreanDate(journal.prev_date)}
+                  </Link>
+                )}
+                {journal?.next_date && (
+                  <Link href={`/journals/${journal.next_date}`} className={link}>
+                    {formatKoreanDate(journal.next_date)}
+                    <Icon name="right" />
+                  </Link>
+                )}
+                {journal && (
+                  <Link
+                    href={date === todayLocal() ? "/today" : `/journals/${date}/edit`}
+                    className={`${button("weak", "m")} ml-auto`}
+                  >
+                    고치기
+                  </Link>
+                )}
+              </>
+            ) : (
+              <Link href={`/journals/${pastDate}`} className={link}>
+                <Icon name="left" />
+                읽기 화면으로
+              </Link>
+            )}
+          </nav>
+        )}
 
-      {unsent.length > 0 && (
-        <Notice tone="warning" role="alert" action={{ label: "다시 보내기", onClick: resend }}>
-          보내지 못한 녹음 {unsent.length}개가 있어요. 이 화면을 닫으면 사라져요.
-        </Notice>
-      )}
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+
+        {unsent.length > 0 && (
+          <Notice tone="warning" role="alert" action={{ label: "다시 보내기", onClick: resend }}>
+            보내지 못한 녹음 {unsent.length}개가 있어요. 이 화면을 닫으면 사라져요.
+          </Notice>
+        )}
+
+        {journal && !pastDate && (
+          <>
+            <LastDone journal={journal} />
+            <RecorderBar onStart={() => setNote(null)} onRecorded={onRecorded} />
+          </>
+        )}
+
+        {note && (
+          <div data-keep>
+            <Notice
+              tone="warning"
+              role="status"
+              action={
+                note.heard
+                  ? { label: "오늘 할 일에 넣기", onClick: () => addHeard(note.heard!) }
+                  : undefined
+              }
+              onClose={() => setNote(null)}
+            >
+              {note.text}
+            </Notice>
+          </div>
+        )}
+      </div>
 
       {journal ? (
         <>
-          {!pastDate && <LastDone journal={journal} />}
-          {(!pastDate || note) && (
-            // 상단바(57px) 바로 아래에 붙어, 어디까지 내려도 녹음하고 안내를 볼 수 있다
-            <div className="sticky top-[57px] z-10 -mx-4 space-y-2 bg-canvas px-4 py-2 sm:-mx-6 sm:px-6">
-              {!pastDate && <RecorderBar onStart={() => setNote(null)} onRecorded={onRecorded} />}
-              {note && (
-                <Notice
-                  tone="warning"
-                  role="status"
-                  action={{ label: "닫기", onClick: () => setNote(null) }}
-                >
-                  {note.text}
-                </Notice>
-              )}
-            </div>
-          )}
           <SectionBoard
             sections={journal.sections}
             items={journal.items}

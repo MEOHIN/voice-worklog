@@ -86,27 +86,38 @@ export function Notice({
   tone,
   role,
   action,
+  onClose,
   children,
 }: {
   tone: keyof typeof TONE;
   role?: "alert" | "status";
   action?: { label: string; onClick: () => void };
+  onClose?: () => void;
   children: ReactNode;
 }) {
   return (
     <div
       role={role}
-      className={`flex items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-body ${TONE[tone]}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-5 py-3.5 text-body ${TONE[tone]}`}
     >
-      <div>{children}</div>
-      {action && (
-        <button
-          type="button"
-          className="hit shrink-0 font-semibold underline underline-offset-4"
-          onClick={action.onClick}
-        >
-          {action.label}
-        </button>
+      <div className="min-w-0 flex-1 basis-48">{children}</div>
+      {(action || onClose) && (
+        <div className="ml-auto flex shrink-0 gap-5">
+          {action && (
+            <button
+              type="button"
+              className="hit shrink-0 font-semibold underline underline-offset-4"
+              onClick={action.onClick}
+            >
+              {action.label}
+            </button>
+          )}
+          {onClose && (
+            <button type="button" className="hit shrink-0 font-semibold" onClick={onClose}>
+              닫기
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

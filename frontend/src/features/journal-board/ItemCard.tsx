@@ -57,6 +57,7 @@ export function ItemCard({
   return (
     <li
       id={`item-${item.id}`}
+      data-dragging={isDragging || undefined}
       ref={(node) => {
         setNodeRef(node);
         setDropRef(node);

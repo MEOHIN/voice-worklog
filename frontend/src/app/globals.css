@@ -112,10 +112,20 @@
   }
 }
 
+/* 위쪽 묶음. 얼마나 밀어 올릴지는 app/TopBarScroll.tsx가 정한다 */
+.topbar {
+  transform: translateY(var(--topbar-y, 0));
+  transition: transform var(--topbar-ms, 0ms) var(--ease-out);
+}
+/* 녹음 중이거나 안내가 떠 있을 때, 키보드로 그 안을 옮겨 다닐 때는 숨기지 않는다 */
+html:has(.topbar [data-keep], .topbar :focus-visible) .topbar {
+  transform: none;
+}
+
 @layer base {
   html {
     color-scheme: light;
-    scroll-padding-top: 140px; /* 키보드로 옮겨 간 곳이 고정된 상단바·녹음 버튼에 가리지 않게 */
+    scroll-padding-top: 300px; /* 키보드로 옮겨 간 곳이 내려온 위쪽 묶음에 가리지 않게 */
     accent-color: var(--color-brand);
   }
   body {
