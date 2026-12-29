@@ -70,7 +70,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
     <rect x="160" y="178" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="200">녹음</text>
     <rect x="160" y="243" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="265">4칸 보드·바로 수정</text>
     <rect x="160" y="308" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="330">받아 적은 말·근거</text>
-    <rect x="160" y="373" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="395">마감·PDF</text>
+    <rect x="160" y="373" width="130" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="170" y="395">PDF</text>
     <!-- journals children -->
     <rect x="410" y="178" width="150" height="34" rx="5" fill="#fff" stroke="#c4c9cf"/><text x="420" y="200">필터·검색 결과</text>
     <rect x="410" y="216" width="150" height="34" rx="5" fill="#e9f0f7" stroke="#2f5d8a"/><text x="420" y="231" font-weight="700">일지 상세</text><text x="420" y="246" font-size="11" fill="#5b636e">/journals/[date]</text>
@@ -113,10 +113,10 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>3. 화면 정의</h2>
 <table>
 <tr><th>ID</th><th>화면 / URL</th><th>목적</th><th>주요 구성요소</th><th>주요 액션</th><th>API</th><th>구분</th></tr>
-<tr><td>S01</td><td>오늘<br><code>/today</code></td><td>매일 진입점. <b>녹음·확인·수정·마감을 한 화면에서</b></td><td>날짜 헤더(전날 미마감 알림), 큰 녹음 버튼(경과 시간 표시), 4칸 보드(모두 펼침, 칸마다 항목 수 표시. 항목·출처 배지·근거 배지), 처리 중 안내, 받아 적은 말 패널(항목을 누를 때만), [오늘 일지 마감], 마감 확인 창</td><td>녹음 → 정지(자동 업로드), 틀린 항목만 바로 수정·추가·삭제·칸 이동, 근거 없음 [확인], 진행 중 [완료], 받아 적은 말 수정 → [다시 정리](선택), 실패 시 [다시 시도], 마감, PDF 받기</td><td>GET journals/{date}, POST …/recordings, GET …/status, PATCH …/items, PUT recordings/{id}/transcript, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr><td>S02</td><td>지난 일지 편집<br><code>/journals/[date]/edit</code></td><td>지난 날짜 일지를 고칠 때만 사용</td><td>S01과 같은 4칸 보드 컴포넌트(녹음 바 없음), 받아 적은 말 패널, 녹음 재생<span class="tag opt">선택</span></td><td>항목 수정(자동 저장), 미마감이면 마감</td><td>GET journals/{date}, PATCH …/items, POST …/close</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S01</td><td>오늘<br><code>/today</code></td><td>매일 진입점. <b>녹음·확인·수정을 한 화면에서</b></td><td>날짜 헤더, 지난 일지 요약(접힘: 마지막으로 한 일과 이어 온 일 수), 큰 녹음 버튼(경과 시간 표시), 4칸 보드(모두 펼침, 칸마다 항목 수 표시. 항목·출처 배지·근거 배지), 처리 중 안내, 받아 적은 말 패널(항목을 누를 때만), [PDF 받기]</td><td>녹음 → 정지(자동 업로드), 틀린 항목만 바로 수정·추가·삭제·끌어서 순서·칸 이동, 근거 없음 [확인], 할 일 [완료], 받아 적은 말 수정 → [다시 정리](선택), 실패 시 [다시 시도], PDF 받기</td><td>GET journals/{date}, POST …/recordings, GET …/status, PATCH …/items, PUT recordings/{id}/transcript, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S02</td><td>지난 일지 편집<br><code>/journals/[date]/edit</code></td><td>지난 날짜 일지를 고칠 때만 사용</td><td>S01과 같은 4칸 보드 컴포넌트(녹음 바 없음), 받아 적은 말 패널, 녹음 재생<span class="tag opt">선택</span></td><td>항목 수정(자동 저장), PDF 받기</td><td>GET journals/{date}, PATCH …/items, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S03</td><td>일지 목록<br><code>/journals</code></td><td>과거 일지 찾기</td><td>검색창(키워드), 결과 목록(날짜·상태·칸별 항목 수·찾은 항목 미리보기), 페이지네이션. 기간·칸·상태 필터는 보류</td><td>필터 적용·초기화, 행 클릭 → 상세</td><td>GET journals?from&amp;to&amp;q&amp;section&amp;status&amp;page</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr><td>S04</td><td>일지 상세<br><code>/journals/[date]</code></td><td>지난 일지 읽기·출력</td><td>4칸 읽기 보기, 메타(양식 버전·녹음 수·마감 시각), 이전/다음 이동</td><td>편집(→S02), PDF 다운로드, 받아 적은 말 보기</td><td>GET journals/{date}, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr><td>S04</td><td>일지 상세<br><code>/journals/[date]</code></td><td>지난 일지 읽기·출력</td><td>4칸 읽기 보기, 메타(양식 버전·녹음 수), 이전/다음 이동</td><td>편집(→S02), PDF 다운로드, 받아 적은 말 보기</td><td>GET journals/{date}, GET …/pdf</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S05</td><td>양식 목록<br><code>/templates</code></td><td>사용 중인 양식 확인</td><td>양식 카드(이름·버전·섹션 수·기본 여부)</td><td>상세 보기</td><td>GET templates</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S06</td><td>양식 상세<br><code>/templates/[code]</code></td><td>"양식은 데이터"임을 보여줌</td><td>섹션 표(키·라벨·설명·이월 규칙), JSON 원본 보기, PDF 미리보기</td><td>JSON 복사</td><td>GET templates/{code}</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr><td>S07</td><td>PDF 양식 등록<br><code>/templates/import</code></td><td>PDF 양식 → 입력 칸 자동 생성</td><td>PDF 업로드, 추출 텍스트, 섹션 초안 편집기</td><td>추출, 수정, 새 양식 저장</td><td>POST templates/import</td><td><span class="tag opt">스트레치</span><span class="tag st2">2단계</span></td></tr>
@@ -129,15 +129,14 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>4. 핵심 화면 와이어프레임 (구성 개요)</h2>
 <h3>S01 오늘 — 한 화면 기록</h3>
 <div class="wire">
-  <div class="full"><b>2026-12-21 (월) · 작성 중</b>GNB · 날짜 · 상태 배지 · <span class="muted">(전날 미마감 시) "12/19 일지를 마감하지 않았어요 [마감하기]"</span></div>
+  <div class="full"><b>2026-12-21 (월)</b>GNB · 날짜 · 자동 저장 배지</div>
   <div class="full"><b>녹음 버튼 하나</b><span style="font-weight:700">[녹음]</span> → 녹음 중에는 [정지] 00:42 · <span class="muted">처리 중에는 보드 위에 "듣고 있어요…" 안내</span></div>
   <div><b>오늘 할 일 (3)</b><br><span class="muted">항목 3건 · [+ 직접 추가]</span></div>
   <div><b>진행 중 (2)</b><br><span class="muted">항목 2건 · [+ 직접 추가]</span></div>
   <div><b>오늘 한 일</b><br>· 로그인 API 버그 수정 <span class="tag mvp">AI</span><span class="tag" style="background:#eaf4ee;color:#3d7a57">근거 ✓</span><br>· 검색 기능 개발 <span class="tag st3">진행 중에서 완료</span><br>[+ 직접 추가]</div>
   <div><b>내일 할 일 (1)</b><br>· 배포 일정 확정 <span class="muted">⚠ 근거 없음 [확인]</span><br>[+ 직접 추가]</div>
   <div class="full"><b>받아 적은 말 (항목을 눌렀을 때만 펼침)</b>"오늘은 아침에 <mark>로그인 API 버그 고쳤고</mark> 오후에는…" · [고치기] → [다시 정리](선택)</div>
-  <div class="full"><b>하단</b>모든 변경은 자동 저장됨 ✓ · [PDF] · <span style="font-weight:700">[오늘 일지 마감]</span></div>
-  <div class="full"><b>마감 확인 창 (근거 없음 미확인 항목이 있을 때만)</b>"말한 내용에서 근거를 찾지 못한 항목이 1건 있어요: 배포 일정 확정" — [항목 보러 가기] [그대로 마감]</div>
+  <div class="full"><b>하단</b>모든 변경은 자동 저장됨 ✓ · [PDF]</div>
 </div>
 <h3>정지 후 화면 변화 (바로 처리하는 것처럼 보이게)</h3>
 <table>
@@ -156,11 +155,11 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <table>
 <tr><th>흐름</th><th>단계</th></tr>
 <tr><td>F1 한 번 기록 (핵심)</td><td>/today → [녹음] → 정지 → (그 자리에서) 항목이 채워짐 → 틀린 것만 고침. 화면 이동·저장 버튼 없음</td></tr>
-<tr><td>F2 하루 루틴</td><td>아침 [오늘 할 일] 녹음 → 낮에 수시로 [진행 중] 녹음 → 저녁 [오늘 한 일]·[내일 할 일] 녹음 → 하루 항목을 훑어보며 진행 중 [완료]·근거 없음 확인 → [오늘 일지 마감] → PDF(필요 시). 칸은 고르지 않으며, 한 번에 섞어 말해도 내용에 따라 나뉨</td></tr>
+<tr><td>F2 하루 루틴</td><td>아침 [오늘 할 일] 녹음 → 낮에 수시로 [진행 중] 녹음 → 저녁 [오늘 한 일]·[내일 할 일] 녹음 → 하루 항목을 훑어보며 할 일 [완료]·근거 없음 확인 → PDF(필요 시). 칸은 고르지 않으며, 한 번에 섞어 말해도 내용에 따라 나뉨</td></tr>
 <tr><td>F3 과거 일지 찾기</td><td>/journals → 기간·키워드 필터 → 행 클릭 → 상세 → (필요 시) 편집 또는 PDF</td></tr>
 <tr><td>F4 처리 실패 복구</td><td>/today 해당 칸에 "정리하지 못했어요" → [다시 시도] → 같은 자리에 항목 등장 (다시 말할 필요 없음)</td></tr>
-<tr><td>F5 녹음 없이 작성</td><td>/today 칸의 [+ 직접 추가] → 입력(자동 저장) → 마감</td></tr>
-<tr><td>F6 전날 마감을 잊었을 때</td><td>/today 상단 "12/19 일지를 마감하지 않았어요" → [마감하기] → 이월 항목이 오늘 일지에 추가됨</td></tr>
+<tr><td>F5 녹음 없이 작성</td><td>/today 칸의 [+ 직접 추가] → 입력(자동 저장)</td></tr>
+<tr><td>F6 다음 날</td><td>/today를 처음 열면 직전 일지의 '내일 할 일'·'진행 중'이 저절로 넘어와 있음</td></tr>
 </table>
 </section>
 
@@ -179,10 +178,10 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>7. 화면–기능(WBS) 대응</h2>
 <table>
 <tr><th>화면</th><th>WBS</th></tr>
-<tr><td>S01 오늘</td><td>3.1 녹음(3.1.3 자동 업로드, 3.1.4 칸 선택), 3.2 업로드, 3.3.4 받아 적은 말 수정, 5.1 일지 생성·이월, 5.2 자동 채움(5.2.2 상태, 5.2.4 재시도, 5.2.5 다시 정리), 5.3 바로 수정, 5.4 마감, 7.3 바로 반응 연출</td></tr>
-<tr><td>S02 지난 일지 편집</td><td>5.3 바로 수정(같은 보드 컴포넌트), 5.4 마감</td></tr>
+<tr><td>S01 오늘</td><td>3.1 녹음(3.1.3 자동 업로드, 3.1.4 칸 선택), 3.2 업로드, 3.3.4 받아 적은 말 수정, 5.1 일지 생성·이월, 5.2 자동 채움(5.2.2 상태, 5.2.4 재시도, 5.2.5 다시 정리), 5.3 바로 수정, 6.1 PDF, 7.3 바로 반응 연출</td></tr>
+<tr><td>S02 지난 일지 편집</td><td>5.3 바로 수정(같은 보드 컴포넌트)</td></tr>
 <tr><td>S03 일지 목록</td><td>5.5 목록·검색·필터</td></tr>
-<tr><td>S04 일지 상세</td><td>5.4.2 마감 후 수정 진입, 6.1 PDF</td></tr>
+<tr><td>S04 일지 상세</td><td>수정 진입, 6.1 PDF</td></tr>
 <tr><td>S05·S06 양식</td><td>2.1 양식 정의, 2.2 양식 활용</td></tr>
 <tr><td>S07 PDF 양식 등록</td><td>2.3 PDF 양식 자동 추출</td></tr>
 <tr><td>S08 설정</td><td>3.3.2.1 용어 힌트, 4.3.2 사용량 요약</td></tr>

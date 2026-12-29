@@ -126,7 +126,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 </svg>
 <table>
 <tr><th>컨텍스트</th><th>유형</th><th>책임</th><th>주요 개념</th></tr>
-<tr><td><b>journal</b></td><td>핵심</td><td>날짜별 일지 생성, AI 분류 결과 수용, 근거 검증, 이월, 수정·자동 저장·마감, 검색</td><td>Journal, JournalItem, Evidence, Section, CarryOverPolicy</td></tr>
+<tr><td><b>journal</b></td><td>핵심</td><td>날짜별 일지 생성, AI 분류 결과 수용, 근거 검증, 이월, 수정·자동 저장, 검색</td><td>Journal, JournalItem, Evidence, Section, CarryOverPolicy</td></tr>
 <tr><td>transcription</td><td>지원</td><td>오디오 수신·저장, STT 호출, 전사본 관리</td><td>Recording, Transcript, AudioFile</td></tr>
 <tr><td>template</td><td>지원</td><td>양식 정의 JSON 검증·버전 관리, LLM용 스키마 생성 (스트레치: PDF 양식 추출)</td><td>FormTemplate, SectionDefinition</td></tr>
 <tr><td>export</td><td>일반</td><td>일지 → HTML → PDF</td><td>PdfDocument, ExportRequest</td></tr>
@@ -139,14 +139,14 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <table>
 <tr><th>구분</th><th>이름</th><th>속성 / 설명</th></tr>
 <tr><td>애그리거트 루트</td><td><b>Journal</b></td><td>id, user_id, journal_date, template_ref(code+version), status, items[], recordings 참조 id[]</td></tr>
-<tr><td>엔티티</td><td>JournalItem</td><td>id, section_key, content, position, source(AI·USER·CARRIED_OVER), evidence, evidence_acknowledged(근거 없음 확인 여부), completed_at('진행 중' 완료 처리 시각), recording_id, carried_from_item_id. 행위: <code>edit()</code>, <code>move_to()</code>, <code>acknowledge_evidence()</code>, <code>complete()</code></td></tr>
+<tr><td>엔티티</td><td>JournalItem</td><td>id, section_key, content, position, source(AI·USER·CARRIED_OVER), evidence, evidence_acknowledged(근거 없음 확인 여부), completed_at(할 일 완료 처리 시각), recording_id, carried_from_item_id. 행위: <code>edit()</code>, <code>move_to()</code>, <code>acknowledge_evidence()</code>, <code>complete()</code></td></tr>
 <tr><td>값 객체</td><td>JournalDate</td><td>날짜. 미래 날짜 금지</td></tr>
 <tr><td>값 객체</td><td>SectionKey</td><td>양식에 정의된 섹션 키 (today_todo · in_progress · today_done · tomorrow_todo)</td></tr>
 <tr><td>값 객체</td><td>Evidence</td><td>quote, start, end, status(VERIFIED·FUZZY·NOT_FOUND), score</td></tr>
-<tr><td>값 객체</td><td>JournalStatus</td><td>OPEN(작성 중) · CLOSED(마감). 처리 상태는 녹음별(RecordingStatus)로 분리</td></tr>
+<tr><td>값 객체</td><td>RecordingStatus</td><td>처리 상태는 녹음별로 둔다. 일지 상태(작성 중·마감)는 12/29에 없앰</td></tr>
 <tr><td>도메인 서비스</td><td>EvidenceVerifier</td><td>전사본과 인용문 대조 → Evidence 상태 결정</td></tr>
-<tr><td>도메인 서비스</td><td>CarryOverPolicy</td><td>양식의 <code>carry_over_from</code> 규칙에 따라 직전 마감(CLOSED) 일지 항목 → 새 일지 항목 생성 ('내일 할 일' → '오늘 할 일', '진행 중' → '진행 중'). 완료 처리된 항목은 제외</td></tr>
-<tr><td>도메인 이벤트</td><td>JournalClosed</td><td>마감 시 발행 (3단계 insight 확장 지점)</td></tr>
+<tr><td>도메인 서비스</td><td>CarryOverPolicy</td><td>양식의 <code>carry_over_from</code> 규칙에 따라 직전 일지 항목 → 새 일지 항목 생성 ('내일 할 일' → '오늘 할 일', 끝내지 않은 '오늘 할 일'·'진행 중' → 같은 칸). 완료 처리된 항목은 제외</td></tr>
+<tr><td>도메인 이벤트</td><td>없음</td><td>JournalClosed는 마감과 함께 없앰</td></tr>
 </table>
 <h3>3.2 불변식 (Journal이 지키는 규칙)</h3>
 <table>
@@ -157,7 +157,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>I4</td><td>상태 전이는 정의된 경로만 허용. 한 녹음이 처리 중이어도 다른 녹음 업로드·항목 수정은 가능(녹음별 처리는 도착 순서대로)</td></tr>
 <tr><td>I5</td><td>AI 결과를 다시 받을 때 source=USER 항목과 사용자가 수정한 항목은 변경하지 않음</td></tr>
 <tr><td>I6</td><td>이월 항목은 같은 원본에서 중복 이월되지 않음 (carried_from_item_id 유일)</td></tr>
-<tr><td>I7</td><td>마감(Close) 시 경고가 해제되지 않은 '근거 없음' 항목이 있으면 사용자 확인 없이 마감하지 않음. 항목 변경 자체는 확인 없이 즉시 저장</td></tr>
+<tr><td>I7</td><td>(12/29에 마감과 함께 없앰) 항목 변경은 확인 없이 즉시 저장</td></tr>
 <tr><td>I8</td><td><code>complete()</code>는 '진행 중' 항목에만 허용. 완료하면 '오늘 한 일'로 이동하고 다음 날부터 이월되지 않음</td></tr>
 <tr><td>I9</td><td>칸을 지정한 녹음(target_section)에서 나온 AI 항목은 그 칸에만 들어감</td></tr>
 </table>
@@ -186,10 +186,10 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>근거 검증</td><td>Verification</td><td>인용이 전사본에 실제로 있는지 대조하는 규칙</td></tr>
 <tr><td>근거 없음 항목</td><td>Unverified item</td><td>근거를 전사본에서 찾지 못한 AI 항목. 일지에 들어가되 경고가 붙음</td></tr>
 <tr><td>근거 확인</td><td>Acknowledge</td><td>사용자가 근거 없음 항목을 보고 맞다고 확인하는 행위</td></tr>
-<tr><td>이월</td><td>Carry-over</td><td>직전 마감 일지의 '내일 할 일' → 새 일지의 '오늘 할 일', '진행 중' → '진행 중'으로 복사</td></tr>
-<tr><td>완료 처리</td><td>Complete</td><td>'진행 중' 항목을 '오늘 한 일'로 옮기고 이월을 멈추는 행위</td></tr>
+<tr><td>이월</td><td>Carry-over</td><td>직전 일지의 '내일 할 일' → 새 일지의 '오늘 할 일', '진행 중' → '진행 중'으로 복사</td></tr>
+<tr><td>완료 처리</td><td>Complete</td><td>'오늘 할 일'·'진행 중' 항목을 '오늘 한 일'로 옮기고 이월을 멈추는 행위</td></tr>
 <tr><td>자동 저장</td><td>Autosave</td><td>항목이 바뀔 때마다 바로 DB에 반영. 저장 버튼 없음</td></tr>
-<tr><td>마감</td><td>Close</td><td>하루를 끝내며 일지를 CLOSED로 만드는 행위. 다음 날 이월의 기준</td></tr>
+<tr><td>마감</td><td>Close</td><td>12/29에 없앤 개념. 이전 설계에서 하루를 끝내며 이월의 기준을 만들던 행위</td></tr>
 </table>
 </section>
 
@@ -238,7 +238,7 @@ class DraftJournalFromRecording:
 <tr><td>DraftJournalFromRecording (백그라운드)</td><td>날짜, recording_id → 항목이 일지에 바로 추가, 녹음 상태 DONE 또는 FAILED</td></tr>
 <tr><td>ReclassifyRecording</td><td>recording_id → 수정된 전사본으로 다시 정리 (그 녹음에서 나온 미수정 AI 항목만 교체)</td></tr>
 <tr><td>UpdateJournalItems</td><td>항목 변경 목록(추가·수정·삭제·이동·근거 확인·'진행 중' 완료) → 일지</td></tr>
-<tr><td>CloseJournal</td><td>날짜, confirm_unverified → CLOSED + JournalClosed 이벤트. 미확인 '근거 없음' 항목이 있고 confirm이 없으면 확인 필요 응답. 오늘 이전 날짜를 마감하면 오늘 일지에 이월 반영</td></tr>
+<tr><td>CloseJournal</td><td>12/29에 없앰</td></tr>
 <tr><td>RetryRecording</td><td>recording_id → 원본 오디오로 처리 재시작</td></tr>
 <tr><td>SearchJournals</td><td>기간·섹션·상태·키워드·페이지 → 일지 요약 목록</td></tr>
 <tr><td>GetJournalDetail</td><td>날짜 → 일지 + 항목 + 전사본 + 녹음 목록</td></tr>
@@ -309,7 +309,7 @@ class DraftJournalFromRecording:
 <tr><td>1. 정규화</td><td>전사본·인용 모두 유니코드 NFC, 공백 압축, 문장부호 제거. 정규화 위치 → 원문 위치 매핑표 유지</td><td>—</td></tr>
 <tr><td>2. 정확 일치</td><td>정규화 인용이 정규화 전사본의 부분 문자열인지</td><td>VERIFIED + 원문 start/end</td></tr>
 <tr><td>3. 유사 일치</td><td>인용을 전사본 전체에서 찾아 rapidfuzz <code>partial_ratio</code> 점수 ≥ 90. 인용이 전사본보다 길면 <code>ratio</code> 사용</td><td>FUZZY + 위치 + 점수 ("근거 유사" 표시)</td></tr>
-<tr><td>4. 불일치</td><td>그 외</td><td>NOT_FOUND → 일지에 포함하되 '근거 없음' 경고 (마감 시 확인 창). 점수는 기준값 조정용으로 저장</td></tr>
+<tr><td>4. 불일치</td><td>그 외</td><td>NOT_FOUND → 일지에 포함하되 '근거 없음' 경고. 점수는 기준값 조정용으로 저장</td></tr>
 </table>
 <p class="muted">임계값 90은 초기값입니다. 12/22에 실제 녹음의 유사 일치 점수를 확인해 유지 또는 조정하고, 이후 실사용 데이터로 다시 조정합니다(샘플 5개 실험 리포트는 선택).<br>문장 단위로 나누지 않는 이유(12/22 변경): <code>partial_ratio</code>는 짧은 쪽을 긴 쪽에서 찾으므로, "네."처럼 짧은 전사 문장이 지어낸 긴 인용 안에 들어 있기만 해도 100점이 됩니다.<br>한계(ADR-005): 이 검증은 인용 문장이 원문에 있는지만 확인하며, 항목 내용이 그 인용에서 나왔는지는 확인하지 않습니다.</p>
 <h3>8.3 Citations 비교 실험 <span class="tag t-opt">2단계</span></h3>
@@ -345,7 +345,7 @@ voice-worklog/
 │   │   ├── journal/                 핵심 도메인
 │   │   │   ├── domain/              journal.py(애그리거트), evidence_verifier.py, ports.py
 │   │   │   ├── application/         draft_journal.py(받아 적기→분류→검증), update_items.py,
-│   │   │   │                        close_journal.py, carry_over.py, edit_transcript.py
+│   │   │   │                        carry_over.py, edit_transcript.py
 │   │   │   ├── infrastructure/      claude_classifier.py, fake_classifier.py, prompts/, repository.py,
 │   │   │   │                        sql/(find_carry_over_source.sql, search_items.sql)
 │   │   │   └── presentation/        router.py, schemas.py
@@ -359,7 +359,7 @@ voice-worklog/
 │   │   ├── journal-day/             JournalDay.tsx: 오늘·읽기·편집 화면이 함께 씀
 │   │   ├── journal-board/           SectionBoard.tsx(4칸), ItemCard.tsx
 │   │   ├── recording/ · processing-status/ · transcript/
-│   │   └── journal-close/ · journal-list/ · journal-export/
+│   │   └── journal-list/ · journal-export/
 │   ├── components/ui.tsx            버튼·입력칸·배지·안내·아이콘 (색과 글자 크기는 app/globals.css)
 │   └── lib/                         api-client.ts, api-types.ts(OpenAPI에서 생성), date.ts
 └── data/                            (Git 제외) worklog.db · audio/ · logs/
@@ -372,7 +372,7 @@ voice-worklog/
 <table>
 <tr><th>테이블</th><th>컬럼</th><th>비고</th></tr>
 <tr><td>form_templates</td><td>id, code, version, name, definition_json, is_default, created_at</td><td>UNIQUE(code, version)</td></tr>
-<tr><td>journals</td><td>id, user_id, journal_date, template_code, template_version, status(OPEN·CLOSED), created_at, updated_at, closed_at</td><td>UNIQUE(user_id, journal_date)</td></tr>
+<tr><td>journals</td><td>id, user_id, journal_date, template_code, template_version, status, created_at, updated_at, closed_at</td><td>UNIQUE(user_id, journal_date). status·closed_at은 마감을 없앤 뒤로 쓰지 않고 이전 기록만 보존</td></tr>
 <tr><td>journal_items</td><td>id, journal_id, section_key, content, position, source, user_edited, evidence_quote, evidence_start, evidence_end, evidence_status, evidence_score, evidence_acknowledged, completed_at, recording_id, carried_from_item_id, created_at, updated_at</td><td>INDEX(journal_id, section_key), UNIQUE(carried_from_item_id)</td></tr>
 <tr><td>recordings</td><td>id, journal_id, target_section(NULL=자유 녹음), file_path, mime_type, size_bytes, status, error_code, created_at, processed_at</td><td>파일은 data/audio, 계속 보관</td></tr>
 <tr><td>transcripts</td><td>id, recording_id, original_text, text, model, language, created_at</td><td>1:1 recording. original_text는 STT 원본(불변)</td></tr>
@@ -380,20 +380,24 @@ voice-worklog/
 </table>
 <h3>예: 이월 원본 조회 SQL</h3>
 <pre>
--- find_carry_over_source.sql : 오늘보다 앞선, 가장 최근에 마감한 일지에서 이월할 항목
--- :from_sections = 양식의 carry_over_from 값 목록 (예: 'tomorrow_todo', 'in_progress')
+-- find_carry_over_source.sql
+-- 오늘보다 앞선, 항목이 있는 가장 최근 일지에서 이월할 항목.
+-- 달력상 어제가 아니라 일지를 찾으므로 주말·휴가는 저절로 건너뛴다.
+-- from_sections = 이월할 칸 목록 (예: 'tomorrow_todo', 'today_todo', 'in_progress')
 SELECT i.id, i.section_key, i.content
 FROM journal_items i
 JOIN journals j ON j.id = i.journal_id
 WHERE j.user_id = :user_id
-  AND j.status = 'CLOSED'
   AND j.journal_date = (
-        SELECT MAX(journal_date) FROM journals
-        WHERE user_id = :user_id AND status = 'CLOSED' AND journal_date &lt; :today)
-  AND i.section_key IN (:from_sections)
-  AND i.completed_at IS NULL                 -- 완료 처리한 '진행 중' 항목은 이월하지 않음
-ORDER BY i.section_key, i.position;
--- 결과의 section_key를 양식 규칙으로 대상 섹션에 매핑: tomorrow_todo → today_todo, in_progress → in_progress
+        SELECT MAX(p.journal_date) FROM journals p
+        WHERE p.user_id = :user_id AND p.journal_date &lt; :today
+          AND EXISTS (SELECT 1 FROM journal_items x WHERE x.journal_id = p.id))
+  AND i.section_key IN :from_sections  -- 괄호는 SQLAlchemy가 붙인다
+  AND i.completed_at IS NULL  -- 완료 처리한 항목은 이월하지 않음
+  AND NOT EXISTS (            -- 이미 다른 일지로 이월한 항목은 다시 이월하지 않음
+        SELECT 1 FROM journal_items c WHERE c.carried_from_item_id = i.id)
+ORDER BY i.section_key, i.position
+-- 결과의 section_key를 양식 규칙으로 대상 섹션에 매핑: tomorrow_todo → today_todo, 나머지는 같은 칸
 </pre>
 </section>
 
@@ -408,12 +412,11 @@ ORDER BY i.section_key, i.position;
 <tr><td>GET</td><td><code>/api/journals?q&amp;page&amp;size</code></td><td>목록·키워드 검색(최신순, 칸별 항목 수, 찾은 항목). 기간·칸·상태 필터는 보류</td><td>200 (items, total)</td></tr>
 <tr><td>POST</td><td><code>/api/journals/{date}/recordings</code></td><td>녹음 업로드(<code>section</code> 선택: 칸 지정, 생략 시 자유. 화면은 항상 생략) → 백그라운드 전사·분류 시작</td><td>202 (recording_id, status)</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}/status</code></td><td>처리 중 녹음 폴링(1초, 가벼운 응답)</td><td>200 (recordings[{id, status, section, error_message}])</td></tr>
-<tr><td>PATCH</td><td><code>/api/journals/{date}/items</code></td><td>항목 일괄 변경(추가·수정·삭제·이동·근거 확인·'진행 중' 완료)</td><td>200</td></tr>
+<tr><td>PATCH</td><td><code>/api/journals/{date}/items</code></td><td>항목 일괄 변경(추가·수정·삭제·순서·칸 이동(<code>before_id</code> 앞, 없으면 맨 끝)·근거 확인·할 일 완료)</td><td>200</td></tr>
 <tr><td>GET</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 조회(현재본·원본)</td><td>200</td></tr>
 <tr><td>PUT</td><td><code>/api/recordings/{id}/transcript</code></td><td>전사본 수정(원본 보존), 근거 재대조</td><td>200</td></tr>
 <tr><td>POST</td><td><code>/api/recordings/{id}/reclassify</code></td><td>다시 정리(수정된 전사본 기준)</td><td>202</td></tr>
 <tr><td>POST</td><td><code>/api/recordings/{id}/retry</code></td><td>실패한 녹음 재시도</td><td>202</td></tr>
-<tr><td>POST</td><td><code>/api/journals/{date}/close</code></td><td>마감. 미확인 '근거 없음' 항목이 있으면 409 + 항목 목록 → <code>{"confirm_unverified": true}</code>로 다시 요청</td><td>200 / 409</td></tr>
 <tr><td>GET</td><td><code>/api/journals/{date}/pdf</code></td><td>PDF 다운로드</td><td>200 application/pdf</td></tr>
 </table>
 <p class="muted">오류 응답은 <code>{"error": {"code": "NOT_FOUND", "message": "...", "request_id": "..."}}</code> 형식으로 통일합니다.</p>
@@ -423,7 +426,7 @@ ORDER BY i.section_key, i.position;
 <h2>12. 테스트 구조</h2>
 <table>
 <tr><th>폴더</th><th>대상</th><th>외부 의존</th><th>CI 실행</th></tr>
-<tr><td><code>tests/unit</code></td><td>도메인 규칙(상태 전이, 근거 검증, 이월, 스키마 생성)</td><td>없음</td><td>예</td></tr>
+<tr><td><code>tests/unit</code></td><td>도메인 규칙(완료 처리, 근거 검증, 이월, 스키마 생성)</td><td>없음</td><td>예</td></tr>
 <tr><td><code>tests/integration</code></td><td>SQL(검색·이월), 유스케이스 흐름(Fake 어댑터), PDF 생성</td><td>임시 SQLite, Chromium</td><td>예 (PDF는 선택)</td></tr>
 <tr><td><code>tests/api</code></td><td>엔드포인트 응답·오류 코드</td><td>TestClient</td><td>예</td></tr>
 <tr><td><code>tests/live</code></td><td>OpenAI·Claude 실제 호출</td><td>API 키, 비용 발생</td><td>아니오 (수동)</td></tr>

@@ -19,8 +19,7 @@
 </head>
 <body>
 <h1>{{ title }}</h1>
-<p class="meta">{{ day }}{% if author %} · {{ author }}{% endif %} ·
-{%- if closed_at %} {{ closed_at.strftime("%H:%M") }} 마감{% else %} 작성 중{% endif %}</p>
+<p class="meta">{{ day }}{% if author %} · {{ author }}{% endif %}</p>
 {% for label, contents in sections %}
 <section>
 <h2>{{ label }}</h2>

@@ -33,7 +33,7 @@ def test_content_order_and_escaping(client: TestClient, container: Container) ->
     add(client, "today_done", "<img src=x> 태그 버그 수정")
 
     html = client.get(f"/api/journals/{D}/pdf").text
-    assert "2026년 12월 21일 (월) · 홍길동 · 작성 중" in html
+    assert "2026년 12월 21일 (월) · 홍길동</p>" in html
     assert "&lt;img src=x&gt; 태그 버그 수정" in html and "<img" not in html
     order = ["오늘 할 일", "진행 중", "오늘 한 일", "태그 버그", "내일 할 일", "배포"]
     assert [html.index(s) for s in order] == sorted(html.index(s) for s in order)

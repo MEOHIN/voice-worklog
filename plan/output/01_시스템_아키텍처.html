@@ -55,14 +55,14 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 
 <section id="goal">
 <h2>1. 목표와 범위</h2>
-<p><b>핵심 흐름:</b> 녹음 → STT로 텍스트 변환 → LLM이 양식 항목별로 분류해 자동 입력 → (같은 화면에서 바로 표시·자동 저장) → 저녁에 한 번 마감 → PDF 출력</p>
+<p><b>핵심 흐름:</b> 녹음 → STT로 텍스트 변환 → LLM이 양식 항목별로 분류해 자동 입력 → (같은 화면에서 바로 표시·자동 저장) → PDF 출력</p>
 <p class="muted"><b>UX 원칙:</b> 내부는 녹음 → 받아 적기(STT) → 분류 순서로 처리하지만, 사용자에게는 <b>말하면 바로 칸이 채워지는 것처럼</b> 보이게 한다. 화면 이동·저장 버튼·기술 용어(전사·분류)를 사용자 앞에서 없앤다.</p>
 <table>
 <tr><th>구분</th><th>내용</th></tr>
 <tr><td>1차 사용자</td><td>본인(개발자). 매일 업무일지 4칸(오늘 할 일 · 진행 중 · 오늘 한 일 · 내일 할 일)을 작성</td></tr>
 <tr><td>확장 대상</td><td>복지기관 강사·복지사, 시니어 돌봄 현장 (2단계 이후)</td></tr>
 <tr><td>MVP 범위</td><td>
-① 음성 녹음(하루 여러 번)과 STT 변환 ② LLM 4칸 자동 분류(근거 문장 표시, 근거 없는 항목은 경고) ③ 한 화면 기록(녹음한 자리에서 항목이 채워지고 바로 수정, 자동 저장, 저녁에 한 번 마감) ④ DB 저장, 목록·검색·필터 ⑤ PDF 출력 ⑥ 직전 마감 일지의 '내일 할 일' → '오늘 할 일', '진행 중' → '진행 중' 자동 이월(완료 처리 시 중단) ⑦ 테스트·구조화 로그 <span class="tag t-opt">CI는 선택</span></td></tr>
+① 음성 녹음(하루 여러 번)과 STT 변환 ② LLM 4칸 자동 분류(근거 문장 표시, 근거 없는 항목은 경고) ③ 한 화면 기록(녹음한 자리에서 항목이 채워지고 바로 수정, 자동 저장) ④ DB 저장, 목록·검색·필터 ⑤ PDF 출력 ⑥ 직전 일지의 '내일 할 일' → '오늘 할 일', 끝내지 않은 '오늘 할 일'·'진행 중' → 같은 칸 자동 이월(완료 처리 시 중단) ⑦ 테스트·구조화 로그 <span class="tag t-opt">CI는 선택</span></td></tr>
 <tr><td>설계 원칙</td><td>
 · 양식은 코드에 고정하지 않고 <b>데이터(JSON)</b>로 정의<br>
 · 외부 서비스(STT·LLM·PDF)는 <b>Port/Adapter</b>로 감싸 교체 가능하게<br>
@@ -87,7 +87,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>ADR-008</td><td>인증</td><td>MVP는 단일 사용자, 로그인 없음</td><td>일정 집중. 단, 도메인 모델에 <code>user_id</code>를 두어 다중 사용자 확장 대비</td><td>JWT 로그인</td></tr>
 <tr><td>ADR-009</td><td>비동기 처리</td><td>FastAPI BackgroundTasks + 상태 폴링</td><td>STT+LLM이 수~수십 초 → 요청을 붙잡지 않음. 큐 시스템은 과함</td><td>동기 처리, Celery/Redis</td></tr>
 <tr><td>ADR-010</td><td>CI</td><td>GitHub Actions 최소 구성 <span class="tag t-opt">선택</span></td><td>pytest·ruff·import-linter를 변경마다 자동 실행. 테스트가 꾸준히 돈다는 것을 저장소에서 확인 가능</td><td>CI 없음</td></tr>
-<tr><td>ADR-011</td><td>기록 UX</td><td>한 화면 기록 + 자동 저장 + 하루 한 번 마감</td><td><b>12/29 변경:</b> 써 보니 녹음 전에 칸을 고를 필요가 없어 칸 선택을 없애고 녹음 버튼 하나만 둠(모든 녹음을 내용에 따라 나눔). 하루 3번 이상 녹음 → 매번 검토 화면 이동·저장은 번거로움. 알맞은 칸에 항목이 채워지고, 맞으면 아무것도 안 눌러도 됨. 확인은 저녁 마감 때 한 번. 내부 처리 단계는 감추고 "듣고 있어요… → 정리하고 있어요…"로 표시<br><b>12/22 변경:</b> 4칸을 모두 펼쳐 둠. PC에서는 4칸이 한 화면에 들어오고, 자유 녹음은 여러 칸에 나뉘며, 마감 전에 전체를 훑어봐야 하기 때문. 고른 칸만 펼치기는 칸 선택을 없애면서 만들지 않기로 함</td><td>녹음마다 검토 화면으로 이동 후 저장(초기 설계)</td></tr>
+<tr><td>ADR-011</td><td>기록 UX</td><td>한 화면 기록 + 자동 저장</td><td><b>12/29 변경:</b> 마감을 없앰. 마감해도 잠기지 않아 뜻이 드러나지 않았고, 잊으면 이월이 안 됐음. 이월은 다음 일지를 열 때 자동, PDF는 언제든. <b>12/29 변경:</b> 써 보니 녹음 전에 칸을 고를 필요가 없어 칸 선택을 없애고 녹음 버튼 하나만 둠(모든 녹음을 내용에 따라 나눔). 하루 3번 이상 녹음 → 매번 검토 화면 이동·저장은 번거로움. 알맞은 칸에 항목이 채워지고, 맞으면 아무것도 안 눌러도 됨. 내부 처리 단계는 감추고 "듣고 있어요… → 정리하고 있어요…"로 표시<br><b>12/22 변경:</b> 4칸을 모두 펼쳐 둠. PC에서는 4칸이 한 화면에 들어오고, 자유 녹음은 여러 칸에 나뉘며, 전체를 훑어보기 쉽기 때문. 고른 칸만 펼치기는 칸 선택을 없애면서 만들지 않기로 함</td><td>녹음마다 검토 화면으로 이동 후 저장(초기 설계)</td></tr>
 <tr><td>ADR-012</td><td>진행 방식 (2026-12-21)</td><td>워킹 스켈레톤(Walking Skeleton) → 단계적 교체</td><td>다시 만들기는 층 사이(화면이 필요로 하는 데이터 ↔ API ↔ DB)에서 생김. 첫 작업에서 가짜 STT·분류 어댑터로 화면부터 저장까지 전체 흐름을 얕게 연결해 층 사이 약속을 먼저 확정하고, 그 뒤 한 칸씩 진짜로 교체. 매 작업 끝에 써 볼 수 있는 상태 유지. Port/Adapter(ADR-002)를 그대로 활용</td><td>층별 진행(백엔드 전체 → 화면 전체, 작업일정 v0.1)</td></tr>
 </table>
 </section>
@@ -187,8 +187,8 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h3>4.1 오늘 일지 작성 (메인 시나리오)</h3>
 <table>
 <tr><th>#</th><th>주체</th><th>처리</th><th>API / 산출</th></tr>
-<tr><td>1</td><td>웹</td><td>오늘 화면 진입 (기록·수정·마감을 모두 이 화면에서)</td><td><code>GET /api/journals/{오늘날짜}</code></td></tr>
-<tr><td>2</td><td>백엔드</td><td>오늘 일지가 없으면 생성(OPEN). 직전 마감 일지의 '내일 할 일'은 '오늘 할 일'로, '진행 중'은 '진행 중'으로 <b>이월 항목</b> 복사 — LLM이 아닌 SQL·도메인 규칙(양식의 <code>carry_over_from</code>). 이전 날 일지가 마감되지 않았으면 응답에 알림 포함</td><td>journals, journal_items(source=CARRIED_OVER)</td></tr>
+<tr><td>1</td><td>웹</td><td>오늘 화면 진입 (기록·수정을 모두 이 화면에서)</td><td><code>GET /api/journals/{오늘날짜}</code></td></tr>
+<tr><td>2</td><td>백엔드</td><td>오늘 일지가 없으면 생성. 직전 일지의 '내일 할 일'은 '오늘 할 일'로, 끝내지 않은 '오늘 할 일'과 '진행 중'은 같은 칸으로 <b>이월 항목</b> 복사 — LLM이 아닌 SQL·도메인 규칙(양식의 <code>carry_over_from</code>).</td><td>journals, journal_items(source=CARRIED_OVER)</td></tr>
 <tr><td>3</td><td>웹</td><td><b>녹음</b>(칸은 고르지 않음, 내용에 따라 나뉨) → 정지하면 <b>바로 자동 업로드</b>(다시 듣기는 선택). 하루에 여러 번(아침·저녁·수시) 가능</td><td><code>POST /api/journals/{date}/recordings</code> (multipart, <code>section</code> 선택)</td></tr>
 <tr><td>4</td><td>웹</td><td>업로드 직후 보드 위에 "듣고 있어요…" 표시. 다음 녹음은 기다리지 않고 바로 가능</td><td>—</td></tr>
 <tr><td>5</td><td>백엔드</td><td>형식·크기 검증 후 파일 저장, 녹음 상태 UPLOADED, 백그라운드 작업 등록 후 즉시 202 응답</td><td>recordings, <code>data/audio/…webm</code></td></tr>
@@ -196,8 +196,8 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>7</td><td>백그라운드</td><td>CLASSIFYING: 양식 JSON → 출력 JSON 스키마 변환, Claude 호출(구조화 출력). 칸을 지정한 녹음이면 section을 그 칸 하나로 제한. 각 항목은 <code>section · text · evidence(원문 인용)</code></td><td>llm_calls 로그</td></tr>
 <tr><td>8</td><td>백그라운드</td><td><b>근거 검증</b>: 인용문을 전사본과 대조(정규화 일치 → 유사 일치 → 불일치). 불일치 항목도 일지에 넣되 <b>'근거 없음' 경고</b>. 항목을 일지에 바로 저장 → 녹음 상태 DONE. 실패 시 FAILED + 오류 코드</td><td>journal_items, recordings.status</td></tr>
 <tr><td>9</td><td>웹</td><td>1초 간격 폴링으로 완료 감지 → 자리표시가 <b>항목으로 하나씩 바뀌는 애니메이션</b>. 실패면 그 자리에 "다시 시도" 버튼</td><td><code>GET /api/journals/{date}</code> (녹음별 상태 포함)</td></tr>
-<tr><td>10</td><td>웹</td><td>필요할 때만 수정: 항목 고치기·추가·삭제·칸 이동·'진행 중' [완료]. 바뀔 때마다 <b>자동 저장</b>(저장 버튼 없음). 항목을 누르면 받아 적은 말에서 근거 문장 하이라이트, 받아 적은 말 수정 후 다시 정리(선택)</td><td><code>PATCH /api/journals/{date}/items</code></td></tr>
-<tr><td>11</td><td>웹</td><td>저녁에 [오늘 일지 마감] 한 번. '근거 없음' 항목이 남아 있으면 이때 한 번 확인 창 → 마감(CLOSED). 마감 후에도 수정 가능</td><td><code>POST /api/journals/{date}/close</code></td></tr>
+<tr><td>10</td><td>웹</td><td>필요할 때만 수정: 항목 고치기·추가·삭제·끌어서 순서·칸 이동, 할 일 [완료]. 바뀔 때마다 <b>자동 저장</b>(저장 버튼 없음). 항목을 누르면 받아 적은 말에서 근거 문장 하이라이트, 받아 적은 말 수정 후 다시 정리(선택)</td><td><code>PATCH /api/journals/{date}/items</code></td></tr>
+<tr><td>11</td><td>웹</td><td>필요할 때 [PDF 받기]. '근거 없음' 항목은 배지 옆 [확인]으로 처리</td><td><code>GET /api/journals/{date}/pdf</code></td></tr>
 <tr><td>12</td><td>웹/백엔드</td><td>PDF 요청 → HTML 템플릿 렌더 → Chromium으로 PDF 생성 → 다운로드</td><td><code>GET /api/journals/{date}/pdf</code></td></tr>
 </table>
 <h3>4.2 LLM 호출 상세</h3>
@@ -213,19 +213,10 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 </section>
 
 <section id="state">
-<h2>5. 상태 전이 (일지 · 녹음)</h2>
-<p>하루에 여러 번 녹음하므로 <b>처리 상태는 녹음마다</b> 두고, 일지는 <b>작성 중 / 마감</b> 두 상태만 둡니다. 한 녹음을 처리하는 동안에도 다음 녹음과 항목 수정이 가능합니다.</p>
-<svg viewBox="0 0 1000 330" role="img" aria-label="일지와 녹음 상태 전이도">
+<h2>5. 상태 전이 (녹음)</h2>
+<p>하루에 여러 번 녹음하므로 <b>처리 상태는 녹음마다</b> 두고, 일지에는 상태를 두지 않습니다(12/29에 마감을 없앰). 한 녹음을 처리하는 동안에도 다음 녹음과 항목 수정이 가능합니다.</p>
+<svg viewBox="0 135 1000 195" role="img" aria-label="녹음 상태 전이도">
   <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
-  <text x="20" y="24" font-size="13" font-weight="700" fill="#5b636e">일지 (Journal)</text>
-  <g font-size="14" text-anchor="middle">
-    <rect x="120" y="40" width="170" height="56" rx="28" fill="#e9f0f7" stroke="#2f5d8a"/><text x="205" y="66" font-weight="700">OPEN</text><text x="205" y="84" font-size="11" fill="#5b636e">작성 중 · 자동 저장</text>
-    <rect x="560" y="40" width="170" height="56" rx="28" fill="#eaf4ee" stroke="#3d7a57"/><text x="645" y="66" font-weight="700">CLOSED</text><text x="645" y="84" font-size="11" fill="#5b636e">마감 · 이월 원본 · PDF</text>
-  </g>
-  <g font-size="12" fill="#1f2328">
-    <line x1="290" y1="68" x2="558" y2="68" stroke="#1f2328" marker-end="url(#ar2)"/><text x="424" y="60" text-anchor="middle">[오늘 일지 마감] (근거 없음 남으면 확인 창)</text>
-    <text x="645" y="118" text-anchor="middle" fill="#5b636e">마감 후에도 수정·추가 녹음 가능 (CLOSED 유지)</text>
-  </g>
   <text x="20" y="160" font-size="13" font-weight="700" fill="#5b636e">녹음 (Recording) — 화면 문구</text>
   <g font-size="13" text-anchor="middle">
     <rect x="20" y="200" width="150" height="56" rx="28" fill="#f1f3f5" stroke="#1f2328"/><text x="95" y="225" font-weight="700">UPLOADED</text><text x="95" y="243" font-size="11" fill="#5b636e">"듣고 있어요…"</text>
@@ -244,7 +235,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
     <path d="M740,200 C740,168 530,168 530,198" fill="none" stroke="#1f2328" stroke-dasharray="4 3" marker-end="url(#ar2)"/><text x="635" y="160" text-anchor="middle">받아 적은 말 수정 후 [다시 정리] → CLASSIFYING (선택)</text>
   </g>
 </svg>
-<p class="muted">같은 날 추가 녹음의 새 AI 항목은 해당 칸의 기존 항목 뒤에 덧붙이고, 사용자가 수정한 항목은 건드리지 않습니다. 이월은 <b>직전에 마감한(CLOSED) 일지</b>를 기준으로 합니다. 전날 일지를 마감하지 않았으면 오늘 화면 상단에 "12/19 일지를 마감하지 않았어요 [마감하기]"를 띄우고, 그 자리에서 마감하면 이월 항목을 오늘 일지에 추가합니다(같은 원본은 한 번만 이월).</p>
+<p class="muted">같은 날 추가 녹음의 새 AI 항목은 해당 칸의 기존 항목 뒤에 덧붙이고, 사용자가 수정한 항목은 건드리지 않습니다. 이월은 새 일지를 만들 때 <b>항목이 있는 직전 일지</b>에서 한 번 합니다(같은 원본은 한 번만). 끝내지 않은 할 일은 완료하거나 지울 때까지 계속 넘어갑니다. 다음 일지가 생긴 뒤에 지난 일지에 더한 항목은 넘어오지 않습니다.</p>
 </section>
 
 <section id="stack">
@@ -256,6 +247,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>openapi-typescript</td><td>백엔드 OpenAPI 스키마로 API 타입 자동 생성</td></tr>
 <tr><td>직접 만든 fetch 래퍼·폴링 훅</td><td>서버 데이터 처리. 화면 1~2개·폴링 한 곳이라 라이브러리 없이 (대안 TanStack Query는 화면이 늘면 2단계에서, 2026-12-21)</td></tr>
 <tr><td>Tailwind CSS (부품 라이브러리 없음)</td><td>스타일·부품. 카드·버튼·녹음 바 정도라 직접 구성 (대안 shadcn/ui, 2026-12-21)</td></tr>
+<tr><td>@dnd-kit/core</td><td>항목을 끌어 순서와 칸 옮기기. 브라우저 기본 드래그는 터치를 지원하지 않아, 터치·자동 스크롤·키보드를 함께 지원하는 것을 선택 (2026-12-29)</td></tr>
 <tr><td>ESLint · TypeScript 타입체크</td><td>정적 검사</td></tr>
 <tr><td rowspan="9">백엔드</td><td>Python 3.12 · FastAPI · Uvicorn</td><td>REST API, OpenAPI 자동 문서</td></tr>
 <tr><td>Pydantic v2 · pydantic-settings</td><td>요청/응답 스키마, 설정</td></tr>
@@ -292,7 +284,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <table>
 <tr><th>항목</th><th>목표 / 방안</th></tr>
 <tr><td>처리 시간 (체감 속도)</td><td>정지 후 항목 등장까지 1분 녹음 기준 <b>10초 이내</b>, 3분 녹음 30초 이내(목표). 정지 즉시 자리표시 카드로 "바로 반응" 연출, 폴링 1초. 분류 <code>effort</code>는 속도·품질을 측정해 결정(low/medium 비교). 처리 중에도 다음 녹음·수정 가능</td></tr>
-<tr><td>정확성</td><td>모든 AI 항목은 서버가 근거를 검증해 상태(검증됨·근거 유사·근거 없음)를 표시. '근거 없음' 항목은 사용자가 확인하거나 수정하기 전에는 마감 시 확인 창으로 알림. 모든 항목에 출처(AI/직접/이월) 표시. PDF에는 배지를 출력하지 않음</td></tr>
+<tr><td>정확성</td><td>모든 AI 항목은 서버가 근거를 검증해 상태(검증됨·근거 유사·근거 없음)를 표시. '근거 없음' 항목은 사용자가 확인하거나 수정할 때까지 경고 배지 유지. 모든 항목에 출처(AI/직접/이월) 표시. PDF에는 배지를 출력하지 않음</td></tr>
 <tr><td>오류 처리</td><td>외부 API 실패 시 해당 녹음만 FAILED 상태와 오류 코드 저장, 원본 오디오 보존 → 재시도 버튼. 사용자 메시지와 로그 메시지 분리</td></tr>
 <tr><td>입력 제한</td><td>오디오 최대 20MB / 15분 (OpenAI 전사 API 업로드 제한 25MB 이하로 여유 — 공식 문서 재확인). 허용 MIME: webm, ogg, mp4, mpeg, wav</td></tr>
 <tr><td>보안</td><td>API 키는 백엔드 <code>.env</code>에만. 로그에 키·전사 원문 전체를 남기지 않음(길이·해시만). 업로드 파일명은 서버가 UUID로 재생성</td></tr>
@@ -307,7 +299,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <h2>9. 테스트·로그·CI 전략</h2>
 <table>
 <tr><th>계층</th><th>테스트 대상</th><th>방법</th></tr>
-<tr><td>도메인 단위</td><td>근거 검증(일치/유사/불일치), 이월 규칙(주말·공백일), 일지 상태 전이, 양식 JSON 검증</td><td>pytest, 외부 의존 없음</td></tr>
+<tr><td>도메인 단위</td><td>근거 검증(일치/유사/불일치), 이월 규칙(주말·공백일), 녹음 상태 전이, 양식 JSON 검증</td><td>pytest, 외부 의존 없음</td></tr>
 <tr><td>애플리케이션</td><td>녹음→전사→분류→검증 유스케이스</td><td>Fake STT·Fake 분류기 어댑터 주입 (API 키·비용 0)</td></tr>
 <tr><td>인프라 통합</td><td>SQLite 저장소, 검색 SQL, 이월 SQL, PDF 생성</td><td>임시 DB 파일, 생성된 PDF 텍스트 확인</td></tr>
 <tr><td>API</td><td>엔드포인트 정상·오류 응답</td><td>FastAPI TestClient(httpx)</td></tr>
@@ -326,7 +318,7 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>2단계</td><td>복지기관 양식, 다중 사용자</td><td>인증 추가(<code>user_id</code> 이미 존재), PostgreSQL 전환, 클라우드 배포(HTTPS → 모바일 녹음), 한국어 특화 STT 어댑터(리턴제로·CLOVA) 또는 로컬 STT</td></tr>
 <tr><td>2단계</td><td>시니어 발화 대응</td><td>STT 어댑터별 고령자 발화 CER 비교 실험, 용어 사전 기관별 관리</td></tr>
 <tr><td>2단계</td><td>Citations 비교 실험 (ADR-005)</td><td>분류 포트에 <code>ClaudeCitationsClassifier</code> 어댑터만 추가. 도메인·근거 검증 변경 없음</td></tr>
-<tr><td>3단계</td><td>감정 태깅·통계·리포트·활동 추천</td><td>새 컨텍스트 <code>insight</code> 추가. 일지 마감 도메인 이벤트(<code>JournalClosed</code>)를 구독해 분석 → 기존 코드 수정 최소화</td></tr>
+<tr><td>3단계</td><td>감정 태깅·통계·리포트·활동 추천</td><td>새 컨텍스트 <code>insight</code> 추가. 새 일지가 만들어질 때 직전 일지를 분석 → 기존 코드 수정 최소화</td></tr>
 </table>
 </section>
 
@@ -336,14 +328,14 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <table>
 <tr><th>#</th><th>항목</th><th>결정</th></tr>
 <tr><td>A1</td><td>녹음 방식</td><td><b>자유 녹음</b>(12/29에 칸 선택을 없앰)<b>.</b> 하루 여러 번 녹음해 같은 일지에 누적. 루틴: 아침 '오늘 할 일', 저녁 '오늘 한 일'·'내일 할 일', '진행 중'은 수시.</td></tr>
-<tr><td>A2</td><td>이월 기준</td><td>달력상 어제가 아니라 <b>직전에 마감한 일지</b>(주말·휴가 건너뜀). 전날을 마감하지 않았으면 오늘 화면에서 알림</td></tr>
-<tr><td>A3</td><td>근거 없는 AI 항목</td><td><b>일지에 넣되 '근거 없음' 경고 배지.</b> 저녁 마감할 때 남아 있으면 확인 창(한 번). 확인하거나 수정하면 배지 해제. 유사 일치는 "근거 유사" 표시</td></tr>
-<tr><td>A4</td><td>'진행 중' 이월</td><td><b>이월하되 완료 처리 가능.</b> [완료]를 누르면 '오늘 한 일'로 옮겨지고 이후 이월 중단</td></tr>
+<tr><td>A2</td><td>이월 기준</td><td>달력상 어제가 아니라 <b>항목이 있는 직전 일지</b>(주말·휴가 건너뜀). 새 일지를 열 때 자동</td></tr>
+<tr><td>A3</td><td>근거 없는 AI 항목</td><td><b>일지에 넣되 '근거 없음' 경고 배지.</b> 확인하거나 수정하면 배지 해제. 유사 일치는 "근거 유사" 표시</td></tr>
+<tr><td>A4</td><td>할 일 이월</td><td><b>이월하되 완료 처리 가능.</b> [완료]를 누르면 '오늘 한 일'로 옮겨지고 이후 이월 중단. 12/29부터 '오늘 할 일'도 같음</td></tr>
 <tr><td>A5</td><td>전사본 수정</td><td><b>수정 가능, 다시 분류는 선택.</b> 원본 전사본 보존, 근거 검증은 수정본 기준</td></tr>
 <tr><td>A6</td><td>오디오 원본</td><td><b>로컬에 계속 보관</b>(재시도·다시 듣기·실험). 삭제 기능은 선택 항목</td></tr>
 <tr><td>D1</td><td>STT 용어 목록</td><td><b>양식별 기본 목록</b>(양식 JSON의 <code>stt_terms</code>, MVP는 개발 용어). 사용자 입력 불필요. 2단계: 처음 설정 시 고유명사 질문, 전사본 수정 기반 자동 제안, PDF 양식에서 추출</td></tr>
-<tr><td>A7</td><td>기록 화면 UX (ADR-011)</td><td><b>한 화면 기록.</b> 내용에 맞는 칸에 항목이 채워지고 바로 수정. 4칸은 모두 펼쳐 두고 칸마다 항목 수를 표시. 저장 버튼 없이 자동 저장, 저녁에 [오늘 일지 마감] 한 번. 화면 문구는 "듣고 있어요… / 정리하고 있어요…". 실시간 자막은 2단계</td></tr>
-<tr><td>A8</td><td>전날 미마감 · 칸 접기 시 경고</td><td>전날 일지를 마감하지 않았으면 오늘 화면 상단에 "12/19 일지를 마감하지 않았어요 [마감하기]" → 그 자리에서 마감하면 이월 반영. 칸 접기를 넣게 되면(12/28 결정) 접힌 칸의 근거 없음 항목은 칸 제목에 ⚠ 개수로 표시</td></tr>
+<tr><td>A7</td><td>기록 화면 UX (ADR-011)</td><td><b>한 화면 기록.</b> 내용에 맞는 칸에 항목이 채워지고 바로 수정. 4칸은 모두 펼쳐 두고 칸마다 항목 수를 표시. 저장 버튼 없이 자동 저장, 화면 문구는 "듣고 있어요… / 정리하고 있어요…". 실시간 자막은 2단계</td></tr>
+<tr><td>A8</td><td>전날 미마감 알림</td><td>12/29에 마감과 함께 없앰</td></tr>
 </table>
 <h3>남은 열린 질문</h3>
 <table>

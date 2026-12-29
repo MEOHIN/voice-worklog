@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from worklog.bootstrap import Container
-from worklog.journal.application.close_journal import close_journal
 from worklog.journal.application.draft_journal import process_recording
 from worklog.journal.application.edit_transcript import edit_transcript
 from worklog.journal.application.get_or_create_journal import get_or_create_journal
@@ -15,11 +14,11 @@ from worklog.journal.domain.journal import Journal
 from worklog.journal.infrastructure.orm import JournalRow
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.journal.presentation.schemas import (
-    CloseIn,
     ItemOut,
     JournalListOut,
     JournalOut,
     JournalSummaryOut,
+    LastDoneOut,
     MatchOut,
     PatchItemsIn,
     RecordingOut,
@@ -76,9 +75,9 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
     assert j.id is not None
     repo = JournalRepository(session)
     prev_date, next_date = repo.neighbors(j.journal_date, j.user_id)
+    last_done = repo.last_done(j.journal_date, j.user_id)
     return JournalOut(
         date=j.journal_date,
-        status=j.status.value,
         template_code=j.template_code,
         template_version=j.template_version,
         sections=[SectionOut(key=s.key, label=s.label, order=s.order) for s in template.sections],
@@ -101,10 +100,9 @@ def _journal_out(session: Session, j: Journal) -> JournalOut:
             for i in sorted(j.items, key=lambda x: (x.section_key, x.position))
         ],
         recordings=_recordings(session, j.id),
-        unclosed_date=repo.find_unclosed_before(j.journal_date, j.user_id),
-        closed_at=j.closed_at,
         prev_date=prev_date,
         next_date=next_date,
+        last_done=LastDoneOut(date=last_done[0], contents=last_done[1]) if last_done else None,
     )
 
 
@@ -137,7 +135,6 @@ def list_journals(
         labels = {s.key: s.label for s in template.sections}
         return JournalSummaryOut(
             date=r.journal_date,
-            status=r.status,
             sections=[
                 SectionCountOut(key=key, label=label, count=counts.get((r.id, key), 0))
                 for key, label in labels.items()
@@ -168,18 +165,8 @@ def get_status(journal_date: date, session: SessionDep) -> StatusOut:
 
 @router.patch("/journals/{journal_date}/items", response_model=JournalOut)
 def patch_items(journal_date: date, body: PatchItemsIn, session: SessionDep) -> JournalOut:
-    ops = [ItemOp(op=o.op, id=o.id, section_key=o.section_key, content=o.content) for o in body.ops]
+    ops = [ItemOp(**o.model_dump()) for o in body.ops]
     return _journal_out(session, update_items(session, journal_date, ops))
-
-
-@router.post("/journals/{journal_date}/close", response_model=JournalOut)
-def post_close(
-    journal_date: date, body: CloseIn, session: SessionDep, today: TodayDep
-) -> JournalOut:
-    """마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다."""
-    return _journal_out(
-        session, close_journal(session, journal_date, body.confirm_unverified, today)
-    )
 
 
 @router.post(

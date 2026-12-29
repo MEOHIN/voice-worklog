@@ -16,6 +16,7 @@ class ItemOp:
     op: Literal["add", "update", "move", "delete", "acknowledge", "complete"]
     id: int | None = None
     section_key: str | None = None
+    before_id: int | None = None
     content: str | None = None
 
 
@@ -30,7 +31,7 @@ def update_items(session: Session, journal_date: date, ops: list[ItemOp]) -> Jou
         elif o.op == "update":
             journal.edit_item(_id(o), o.content or "")
         elif o.op == "move":
-            journal.move_item(_id(o), o.section_key or "")
+            journal.move_item(_id(o), o.section_key or "", o.before_id)
         elif o.op == "delete":
             journal.delete_item(_id(o))
         elif o.op == "acknowledge":

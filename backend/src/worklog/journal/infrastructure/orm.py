@@ -28,7 +28,8 @@ class JournalRow(Base):
     journal_date: Mapped[date] = mapped_column(Date)
     template_code: Mapped[str] = mapped_column(String(64))
     template_version: Mapped[int] = mapped_column(Integer)
-    status: Mapped[str] = mapped_column(String(10))
+    # status, closed_at: 마감을 없앤 뒤로 쓰지 않는다. 이전 기록을 지우지 않으려고 열만 남겼다
+    status: Mapped[str] = mapped_column(String(10), default="OPEN")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()

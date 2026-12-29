@@ -307,60 +307,6 @@
         }
       }
     },
-    "/api/journals/{journal_date}/close": {
-      "post": {
-        "tags": [
-          "journals"
-        ],
-        "summary": "Post Close",
-        "description": "마감. 확인하지 않은 '근거 없음' 항목이 있으면 409와 항목 목록을 돌려준다.",
-        "operationId": "post_close_api_journals__journal_date__close_post",
-        "parameters": [
-          {
-            "name": "journal_date",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "title": "Journal Date"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CloseIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JournalOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/journals/{journal_date}/recordings": {
       "post": {
         "tags": [
@@ -662,17 +608,6 @@
         ],
         "title": "Body_post_recording_api_journals__journal_date__recordings_post"
       },
-      "CloseIn": {
-        "properties": {
-          "confirm_unverified": {
-            "type": "boolean",
-            "title": "Confirm Unverified",
-            "default": false
-          }
-        },
-        "type": "object",
-        "title": "CloseIn"
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -721,6 +656,17 @@
               }
             ],
             "title": "Section Key"
+          },
+          "before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Id"
           },
           "content": {
             "anyOf": [
@@ -895,14 +841,6 @@
             "format": "date",
             "title": "Date"
           },
-          "status": {
-            "type": "string",
-            "enum": [
-              "OPEN",
-              "CLOSED"
-            ],
-            "title": "Status"
-          },
           "template_code": {
             "type": "string",
             "title": "Template Code"
@@ -932,30 +870,6 @@
             "type": "array",
             "title": "Recordings"
           },
-          "unclosed_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unclosed Date"
-          },
-          "closed_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closed At"
-          },
           "prev_date": {
             "anyOf": [
               {
@@ -979,21 +893,29 @@
               }
             ],
             "title": "Next Date"
+          },
+          "last_done": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastDoneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "date",
-          "status",
           "template_code",
           "template_version",
           "sections",
           "items",
           "recordings",
-          "unclosed_date",
-          "closed_at",
           "prev_date",
-          "next_date"
+          "next_date",
+          "last_done"
         ],
         "title": "JournalOut"
       },
@@ -1003,14 +925,6 @@
             "type": "string",
             "format": "date",
             "title": "Date"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "OPEN",
-              "CLOSED"
-            ],
-            "title": "Status"
           },
           "sections": {
             "items": {
@@ -1030,11 +944,32 @@
         "type": "object",
         "required": [
           "date",
-          "status",
           "sections",
           "matches"
         ],
         "title": "JournalSummaryOut"
+      },
+      "LastDoneOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "contents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "contents"
+        ],
+        "title": "LastDoneOut"
       },
       "MatchOut": {
         "properties": {

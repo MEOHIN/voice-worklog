@@ -31,7 +31,6 @@ def export_journal_pdf(
         title=template.pdf_title,
         day=f"{d.year}년 {d.month}월 {d.day}일 ({'월화수목금토일'[d.weekday()]})",
         author=author,
-        closed_at=journal.closed_at,
         sections=[
             (s.label, [i.content for i in items if i.section_key == s.key])
             for s in template.sections

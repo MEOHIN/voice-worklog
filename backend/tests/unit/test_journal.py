@@ -6,10 +6,8 @@ from worklog.journal.domain.evidence import Evidence, EvidenceStatus
 from worklog.journal.domain.journal import (
     ItemSource,
     Journal,
-    JournalStatus,
-    NotInProgress,
+    NotCompletable,
     UnknownSection,
-    UnverifiedItems,
 )
 from worklog.journal.infrastructure.fake_classifier import FakeJournalClassifier
 from worklog.template.domain.form_template import FormTemplate
@@ -31,35 +29,38 @@ def test_new_ai_items_append_after_existing_ones() -> None:
     assert item.source is ItemSource.AI
 
 
-def test_closed_journal_can_still_be_edited_and_stays_closed() -> None:
+@pytest.mark.parametrize("section", ["today_todo", "in_progress"])
+def test_complete_moves_item_to_done_and_moving_back_undoes_it(section: str) -> None:
     j = make_journal()
-    j.close()
-    closed_at = j.closed_at
-    j.add_user_item("today_todo", "추가")
-    j.close()  # 다시 눌러도 마감 시각은 그대로
-    assert j.status is JournalStatus.CLOSED and j.closed_at == closed_at is not None
-
-
-def test_close_needs_confirmation_while_unverified_items_remain() -> None:
-    j = make_journal()
-    j.add_ai_item("today_done", "지어낸 항목", NO_EVIDENCE, recording_id=1)
-    with pytest.raises(UnverifiedItems):
-        j.close()
-    assert j.status is JournalStatus.OPEN
-    j.close(confirm_unverified=True)
-    assert j.status is JournalStatus.CLOSED
-
-
-def test_complete_moves_in_progress_item_to_done_and_moving_back_undoes_it() -> None:
-    j = make_journal()
-    item = j.add_user_item("in_progress", "검색 기능")
+    item = j.add_user_item(section, "검색 기능")
     item.id = 10
     j.complete_item(10)
     assert item.section_key == "today_done" and item.completed_at
-    with pytest.raises(NotInProgress):
+    with pytest.raises(NotCompletable):
         j.complete_item(10)
-    j.move_item(10, "in_progress")
+    j.move_item(10, section)
     assert item.completed_at is None
+
+
+def test_move_places_item_before_target_or_at_end() -> None:
+    j = make_journal()
+    for n in (1, 2, 3):
+        j.add_user_item("today_todo", str(n)).id = n
+    j.add_user_item("in_progress", "4").id = 4
+
+    def order(section: str) -> str:
+        items = [i for i in j.items if i.section_key == section]
+        return "".join(i.content for i in sorted(items, key=lambda i: i.position))
+
+    j.move_item(3, "today_todo", before_id=1)
+    assert order("today_todo") == "312"
+    assert not any(i.user_edited for i in j.items)  # 순서만 바꾼 것은 고친 것이 아니다
+    j.move_item(3, "today_todo")
+    assert order("today_todo") == "123"
+    j.move_item(4, "today_todo", before_id=2)
+    assert order("today_todo") == "1423"
+    j.move_item(1, "today_todo", before_id=99)  # 그 사이 사라진 항목이면 맨 끝
+    assert order("today_todo") == "4231"
 
 
 def test_unknown_section_is_rejected() -> None:

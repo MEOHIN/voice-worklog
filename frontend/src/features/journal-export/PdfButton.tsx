@@ -4,12 +4,19 @@ import { useState } from "react";
 import { button, Dots } from "@/components/ui";
 import { api } from "@/lib/api-client";
 
-export function PdfButton({ date, onError }: { date: string; onError: (e: unknown) => void }) {
+type Props = {
+  date: string;
+  beforeDownload: () => Promise<void>; // 고치던 내용을 먼저 저장한다
+  onError: (e: unknown) => void;
+};
+
+export function PdfButton({ date, beforeDownload, onError }: Props) {
   const [busy, setBusy] = useState(false);
 
   const download = async () => {
     setBusy(true);
     try {
+      await beforeDownload();
       const url = URL.createObjectURL(await api.getPdf(date));
       const a = document.createElement("a");
       a.href = url;
@@ -26,8 +33,10 @@ export function PdfButton({ date, onError }: { date: string; onError: (e: unknow
   return (
     <button
       type="button"
-      className={button("primary", "l")}
+      className={`${button("weak", "l")} max-sm:flex-1`}
       disabled={busy}
+      // 누르는 순간 편집 칸이 닫히면 버튼이 밀려 클릭이 빗나간다
+      onMouseDown={(e) => e.preventDefault()}
       onClick={download}
     >
       {busy ? "PDF 만드는 중…" : "PDF 받기"}

@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 
 from worklog.journal.domain.evidence import Evidence, EvidenceStatus
 from worklog.journal.domain.journal import (
+    TODAY_DONE,
     ItemSource,
     Journal,
     JournalItem,
-    JournalStatus,
 )
 from worklog.journal.infrastructure.orm import JournalItemRow, JournalRow
 from worklog.template.infrastructure.repository import TemplateRepository
@@ -53,19 +53,6 @@ class JournalRepository:
     def get(self, journal_id: int) -> Journal:
         return self._to_domain(self.s.get_one(JournalRow, journal_id))
 
-    def find_unclosed_before(self, journal_date: date, user_id: int = 1) -> date | None:
-        """마감을 잊은 가장 최근 일지의 날짜. 항목이 없는 일지는 알리지 않는다."""
-        return self.s.scalar(
-            select(func.max(JournalRow.journal_date)).where(
-                JournalRow.user_id == user_id,
-                JournalRow.journal_date < journal_date,
-                JournalRow.status == JournalStatus.OPEN.value,
-                select(JournalItemRow.id)
-                .where(JournalItemRow.journal_id == JournalRow.id)
-                .exists(),
-            )
-        )
-
     def neighbors(self, journal_date: date, user_id: int = 1) -> tuple[date | None, date | None]:
         """바로 앞뒤 일지의 날짜. 일지가 없는 날은 건너뛴다."""
         d = JournalRow.journal_date
@@ -74,6 +61,25 @@ class JournalRepository:
             self.s.scalar(select(func.max(d)).where(mine, d < journal_date)),
             self.s.scalar(select(func.min(d)).where(mine, d > journal_date)),
         )
+
+    def last_done(self, before: date, user_id: int = 1) -> tuple[date, list[str]] | None:
+        """앞선 일지 중 '오늘 한 일'이 있는 가장 최근 날짜와 그 내용."""
+        done = (
+            select(JournalRow.journal_date, JournalItemRow.content)
+            .join(JournalItemRow, JournalItemRow.journal_id == JournalRow.id)
+            .where(JournalRow.user_id == user_id, JournalItemRow.section_key == TODAY_DONE)
+        )
+        day = self.s.scalar(
+            done.where(JournalRow.journal_date < before).with_only_columns(
+                func.max(JournalRow.journal_date)
+            )
+        )
+        if day is None:
+            return None
+        rows = self.s.execute(
+            done.where(JournalRow.journal_date == day).order_by(JournalItemRow.position)
+        )
+        return day, [r.content for r in rows]
 
     def list_page(self, page: int, size: int, user_id: int = 1) -> tuple[list[JournalRow], int]:
         """최신순 한 쪽과 전체 개수."""
@@ -139,8 +145,6 @@ class JournalRepository:
             template_code=row.template_code,
             template_version=row.template_version,
             section_keys=tuple(template.section_keys()),
-            status=JournalStatus(row.status),
-            closed_at=row.closed_at,
             items=[
                 JournalItem(
                     id=r.id,
@@ -167,15 +171,10 @@ class JournalRepository:
                 journal_date=journal.journal_date,
                 template_code=journal.template_code,
                 template_version=journal.template_version,
-                status=journal.status.value,
             )
             self.s.add(row)
             self.s.flush()
             journal.id = row.id
-        else:
-            row = self.s.get_one(JournalRow, journal.id)
-            row.status = journal.status.value
-            row.closed_at = journal.closed_at
 
         existing = {
             r.id: r

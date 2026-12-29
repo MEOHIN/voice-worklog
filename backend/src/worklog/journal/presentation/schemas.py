@@ -33,18 +33,21 @@ class RecordingOut(BaseModel):
     error_message: str | None  # 실패한 이유. 사용자가 할 수 있는 일이 있을 때만
 
 
+class LastDoneOut(BaseModel):
+    date: date
+    contents: list[str]
+
+
 class JournalOut(BaseModel):
     date: date
-    status: Literal["OPEN", "CLOSED"]
     template_code: str
     template_version: int
     sections: list[SectionOut]
     items: list[ItemOut]
     recordings: list[RecordingOut]
-    unclosed_date: date | None  # 이 날짜보다 앞선, 아직 마감하지 않은 가장 최근 일지
-    closed_at: datetime | None
     prev_date: date | None  # 바로 앞뒤 일지의 날짜
     next_date: date | None
+    last_done: LastDoneOut | None  # 앞선 일지 중 '오늘 한 일'이 있는 가장 최근 것
 
 
 class SectionCountOut(BaseModel):
@@ -60,7 +63,6 @@ class MatchOut(BaseModel):
 
 class JournalSummaryOut(BaseModel):
     date: date
-    status: Literal["OPEN", "CLOSED"]
     sections: list[SectionCountOut]
     matches: list[MatchOut]  # 검색어가 들어간 항목. 검색하지 않으면 빈 목록
 
@@ -78,15 +80,12 @@ class ItemOpIn(BaseModel):
     op: Literal["add", "update", "move", "delete", "acknowledge", "complete"]
     id: int | None = None
     section_key: str | None = None
+    before_id: int | None = None  # move: 이 항목 앞에 놓는다. 없으면 맨 끝
     content: str | None = Field(default=None, max_length=2000)
 
 
 class PatchItemsIn(BaseModel):
     ops: list[ItemOpIn]
-
-
-class CloseIn(BaseModel):
-    confirm_unverified: bool = False
 
 
 class TranscriptOut(BaseModel):

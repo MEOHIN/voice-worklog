@@ -1,47 +1,32 @@
 """Journal 애그리거트: 하루 일지와 그 안의 항목들.
 
 바깥에서는 Journal의 메서드로만 항목을 바꾼다. 그래야 규칙(양식에 없는 칸은 거부,
-확인 없이 근거 없음 항목을 마감하지 않음)이 한곳에서 지켜진다.
-마감한 뒤에도 고치거나 더 녹음할 수 있고, 상태는 CLOSED로 남는다.
+할 일만 완료)이 한곳에서 지켜진다.
 """
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
 
-from worklog.journal.domain.evidence import Evidence, EvidenceStatus
+from worklog.journal.domain.evidence import Evidence
 from worklog.shared.domain.errors import DomainError, NotFound
 
-IN_PROGRESS = "in_progress"
+COMPLETABLE = ("today_todo", "in_progress")
 TODAY_DONE = "today_done"
-
-
-class JournalStatus(StrEnum):
-    OPEN = "OPEN"  # 작성 중
-    CLOSED = "CLOSED"  # 마감
 
 
 class ItemSource(StrEnum):
     AI = "AI"
     USER = "USER"
-    CARRIED_OVER = "CARRIED_OVER"  # 직전 마감 일지에서 이월
+    CARRIED_OVER = "CARRIED_OVER"  # 직전 일지에서 이월
 
 
 class UnknownSection(DomainError):
     code = "UNKNOWN_SECTION"
 
 
-class NotInProgress(DomainError):
-    code = "NOT_IN_PROGRESS"
-
-
-class UnverifiedItems(DomainError):
-    code = "UNVERIFIED_ITEMS"
-    status = 409
-
-    def __init__(self, items: list["JournalItem"]) -> None:
-        super().__init__(f"말한 내용에서 근거를 찾지 못한 항목이 {len(items)}건 있어요.")
-        self.details = {"items": [{"id": i.id, "content": i.content} for i in items]}
+class NotCompletable(DomainError):
+    code = "NOT_COMPLETABLE"
 
 
 @dataclass
@@ -56,15 +41,7 @@ class JournalItem:
     recording_id: int | None = None
     user_edited: bool = False
     carried_from_item_id: int | None = None
-    completed_at: datetime | None = None  # '진행 중'에서 완료한 시각. 있으면 이월하지 않는다
-
-    @property
-    def needs_check(self) -> bool:
-        return (
-            self.evidence is not None
-            and self.evidence.status is EvidenceStatus.NOT_FOUND
-            and not self.evidence_acknowledged
-        )
+    completed_at: datetime | None = None  # 할 일을 완료한 시각. 있으면 이월하지 않는다
 
 
 @dataclass
@@ -73,10 +50,8 @@ class Journal:
     template_code: str
     template_version: int
     section_keys: tuple[str, ...]
-    status: JournalStatus = JournalStatus.OPEN
     items: list[JournalItem] = field(default_factory=list)
     id: int | None = None
-    closed_at: datetime | None = None
     user_id: int = 1  # MVP는 단일 사용자 (ADR-008)
 
     # --- 규칙 확인 ---
@@ -145,30 +120,29 @@ class Journal:
     def acknowledge_evidence(self, item_id: int) -> None:
         self._find(item_id).evidence_acknowledged = True
 
-    def move_item(self, item_id: int, section_key: str) -> None:
+    def move_item(self, item_id: int, section_key: str, before_id: int | None = None) -> None:
+        """그 칸의 before_id 항목 앞에 놓는다. 없거나 그 칸에서 사라진 항목이면 맨 끝."""
         self._ensure_section(section_key)
         item = self._find(item_id)
-        if item.section_key != section_key:
-            item.position = self._next_position(section_key)
+        others = sorted(
+            (i for i in self.items if i.section_key == section_key and i is not item),
+            key=lambda i: i.position,
+        )
+        at = next((n for n, i in enumerate(others) if i.id == before_id), len(others))
+        others.insert(at, item)
+        for position, i in enumerate(others, start=1):
+            i.position = position
+        if item.section_key != section_key:  # 순서만 바꾼 것은 고친 것으로 보지 않는다
             item.section_key = section_key
             item.user_edited = True
             item.completed_at = None  # 다시 옮기면 완료를 취소한 것으로 본다
 
     def complete_item(self, item_id: int) -> None:
         item = self._find(item_id)
-        if item.section_key != IN_PROGRESS:
-            raise NotInProgress("'진행 중' 항목만 완료할 수 있어요.")
+        if item.section_key not in COMPLETABLE:
+            raise NotCompletable("'오늘 할 일'과 '진행 중' 항목만 완료할 수 있어요.")
         self.move_item(item_id, TODAY_DONE)
         item.completed_at = datetime.now()
-
-    def close(self, confirm_unverified: bool = False) -> None:
-        if self.status is JournalStatus.CLOSED:
-            return
-        unverified = [i for i in self.items if i.needs_check]
-        if unverified and not confirm_unverified:
-            raise UnverifiedItems(unverified)
-        self.status = JournalStatus.CLOSED
-        self.closed_at = datetime.now()
 
     def delete_item(self, item_id: int) -> None:
         self.items.remove(self._find(item_id))

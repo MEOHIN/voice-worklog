@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { badge, button, Icon, link, Notice } from "@/components/ui";
 import { api, ApiError, type ItemOp, type Journal, type Recording } from "@/lib/api-client";
-import { formatKoreanDate, formatKoreanDateTime, todayLocal } from "@/lib/date";
+import { formatKoreanDate, todayLocal } from "@/lib/date";
 import { RecorderBar } from "@/features/recording/RecorderBar";
-import { CloseConfirmDialog } from "@/features/journal-close/CloseConfirmDialog";
 import { PdfButton } from "@/features/journal-export/PdfButton";
 import { SectionBoard } from "@/features/journal-board/SectionBoard";
+import { LastDone } from "./LastDone";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { isInProgress, useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
@@ -23,10 +23,6 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   const [journal, setJournal] = useState<Journal | null>(null);
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<{
-    date: string;
-    items: { id: number; content: string }[];
-  } | null>(null);
   const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
   const [nothingFound, setNothingFound] = useState(false);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
@@ -134,19 +130,22 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
       });
   };
 
-  const close = async (target: string, confirmed = false) => {
-    if (!date) return;
-    setConfirming(null);
+  const move = (id: number, section_key: string, before_id: number | null) => {
+    // 놓은 자리에 바로 보이게 하고, 저장 결과가 오면 그것으로 바꾼다
+    setJournal((j) => {
+      const item = j?.items.find((i) => i.id === id);
+      if (!j || !item) return j;
+      const items = j.items.filter((i) => i !== item);
+      const at = items.findIndex((i) => i.id === before_id);
+      items.splice(at < 0 ? items.length : at, 0, { ...item, section_key });
+      return { ...j, items };
+    });
+    patch([{ op: "move", id, section_key, before_id }]);
+  };
+
+  const settle = async () => {
     (document.activeElement as HTMLElement | null)?.blur(); // 고치던 칸이 있으면 저장시킨다
-    await saving.current; // 고치던 항목이 저장된 뒤에 마감한다
-    try {
-      await api.closeJournal(target, confirmed);
-      await reload(date);
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "UNVERIFIED_ITEMS" && e.details)
-        setConfirming({ date: target, items: e.details.items });
-      else show(e);
-    }
+    await saving.current;
   };
 
   const restart = async (id: number, request: typeof api.retryRecording) => {
@@ -156,9 +155,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
         j
           ? {
               ...j,
-              recordings: j.recordings.map((r) =>
-                r.id === id ? { ...r, status: res.status } : r,
-              ),
+              recordings: j.recordings.map((r) => (r.id === id ? { ...r, status: res.status } : r)),
             }
           : j,
       );
@@ -167,21 +164,14 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
     }
   };
 
-  const closed = journal?.status === "CLOSED";
-
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 pt-7 pb-12 sm:px-6">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-heading-s sm:text-heading">
           {date ? formatKoreanDate(date) : "오늘"} 업무일지
         </h1>
-        {journal && (
-          <span
-            className={`${badge} ${closed ? "bg-fill-strong text-ink-sub" : "bg-brand-weak text-brand-strong"}`}
-          >
-            {closed ? "마감됨" : "작성 중"}
-            {!readOnly && " · 자동 저장"}
-          </span>
+        {journal && !readOnly && (
+          <span className={`${badge} bg-brand-weak text-brand-strong`}>자동 저장</span>
         )}
       </header>
 
@@ -244,46 +234,17 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
         </Notice>
       )}
 
-      {!pastDate && journal?.unclosed_date && (
-        <Notice
-          tone="warning"
-          action={{ label: "마감하기", onClick: () => close(journal.unclosed_date!) }}
-        >
-          {formatKoreanDate(journal.unclosed_date)} 일지를 마감하지 않았어요
-        </Notice>
-      )}
-
-      {confirming && (
-        <CloseConfirmDialog
-          items={confirming.items}
-          onReview={
-            confirming.date === date
-              ? () => {
-                  const id = confirming.items[0].id;
-                  setConfirming(null);
-                  document.getElementById(`item-${id}`)?.scrollIntoView({ block: "center" });
-                }
-              : undefined
-          }
-          onConfirm={() => close(confirming.date, true)}
-          onCancel={() => setConfirming(null)}
-        />
-      )}
-
       {journal ? (
         <>
-          {!pastDate && (
-            <RecorderBar
-              onRecorded={onRecorded}
-            />
-          )}
+          {!pastDate && <LastDone journal={journal} />}
+          {!pastDate && <RecorderBar onRecorded={onRecorded} />}
           <SectionBoard
             sections={journal.sections}
             items={journal.items}
             recordings={journal.recordings}
             readOnly={readOnly}
             onEdit={(id, content) => patch([{ op: "update", id, content }])}
-            onMove={(id, section_key) => patch([{ op: "move", id, section_key }])}
+            onMove={move}
             onDelete={(id) => patch([{ op: "delete", id }])}
             onAcknowledge={(id) => patch([{ op: "acknowledge", id }])}
             onComplete={(id) => patch([{ op: "complete", id }])}
@@ -310,22 +271,10 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
           {readOnly && (
             <p className="text-small text-ink-sub">
               양식 버전 {journal.template_version} · 녹음 {journal.recordings.length}개
-              {journal.closed_at && ` · ${formatKoreanDateTime(journal.closed_at)} 마감`}
             </p>
           )}
           <div className="flex justify-end gap-3">
-            {closed && <PdfButton date={journal.date} onError={show} />}
-            {!closed && !readOnly && (
-              <button
-                type="button"
-                className={`${button("dark", "l")} max-sm:flex-1`}
-                // 누르는 순간 편집 칸이 닫히면 버튼이 밀려 클릭이 빗나간다
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => close(journal.date)}
-              >
-                {pastDate ? "이 일지 마감" : "오늘 일지 마감"}
-              </button>
-            )}
+            <PdfButton date={journal.date} beforeDownload={settle} onError={show} />
           </div>
         </>
       ) : (

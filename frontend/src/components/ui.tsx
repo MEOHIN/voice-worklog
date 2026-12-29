@@ -34,6 +34,8 @@ const ICON = {
   alert: "M12 8v5M12 16.5v.01M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z",
   left: "m14.5 6-6 6 6 6",
   right: "m9.5 6 6 6-6 6",
+  down: "m6 9.5 6 6 6-6",
+  grip: "M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01",
 };
 
 export function Icon({ name, size = 16 }: { name: keyof typeof ICON; size?: 16 | 20 | 24 }) {
@@ -46,7 +48,7 @@ export function Icon({ name, size = 16 }: { name: keyof typeof ICON; size?: 16 |
       viewBox="0 0 24 24"
       fill={name === "stop" ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth={size === 16 ? 2.25 : 1.75}
+      strokeWidth={name === "grip" ? 3 : size === 16 ? 2.25 : 1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

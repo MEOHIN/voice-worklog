@@ -3,7 +3,7 @@
 // 일지 목록(S03): 최신순, 칸별 항목 수. 쪽 번호와 검색어는 주소(?page=2&q=배포)에 두어 뒤로 가기가 된다.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { badge, Icon, link, Notice } from "@/components/ui";
+import { Icon, link, Notice } from "@/components/ui";
 import { api, ApiError, type JournalList as Data } from "@/lib/api-client";
 import { formatKoreanDate } from "@/lib/date";
 
@@ -90,11 +90,6 @@ export function JournalList({ page, q }: { page: number; q: string }) {
             >
               <span className="text-title">
                 {j.date.slice(0, 4)}년 {formatKoreanDate(j.date)}
-              </span>
-              <span
-                className={`${badge} ${j.status === "CLOSED" ? "bg-fill text-ink-sub" : "bg-brand-weak text-brand-strong"}`}
-              >
-                {j.status === "CLOSED" ? "마감됨" : "작성 중"}
               </span>
               <span className="flex flex-wrap gap-x-4 text-small text-ink-sub tabular-nums max-sm:w-full sm:ml-auto">
                 {j.sections.map((s) => (

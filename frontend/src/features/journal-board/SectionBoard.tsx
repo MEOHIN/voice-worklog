@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useDroppable } from "@dnd-kit/core";
+import { useState, type ReactNode } from "react";
 import { Dots, field, Notice } from "@/components/ui";
 import type { Item, Recording, Section } from "@/lib/api-client";
 import { isInProgress } from "@/features/processing-status/useJournalPolling";
+import { DropLine } from "./DropLine";
+import { BoardDnd } from "./BoardDnd";
 import { ItemCard } from "./ItemCard";
 
 type Props = {
@@ -12,7 +15,7 @@ type Props = {
   recordings: Recording[];
   readOnly: boolean;
   onEdit: (id: number, content: string) => void;
-  onMove: (id: number, sectionKey: string) => void;
+  onMove: (id: number, sectionKey: string, beforeId: number | null) => void;
   onDelete: (id: number) => void;
   onAcknowledge: (id: number) => void;
   onComplete: (id: number) => void;
@@ -66,6 +69,28 @@ function AddItem({ onAdd }: { onAdd: (content: string) => void }) {
   );
 }
 
+function Column(props: {
+  sectionKey: string;
+  items: Item[];
+  children: ReactNode;
+  footer: ReactNode;
+}) {
+  const { setNodeRef, isOver, over } = useDroppable({ id: props.sectionKey });
+  const active = isOver || props.items.some((i) => i.id === over?.id);
+  return (
+    <section
+      ref={setNodeRef}
+      className={`flex flex-col rounded-section p-5 transition-colors ${
+        active ? "bg-brand-weak ring-[1.5px] ring-brand" : "bg-surface"
+      }`}
+    >
+      {props.children}
+      <div className="relative">{isOver && <DropLine />}</div>
+      {props.footer}
+    </section>
+  );
+}
+
 export function SectionBoard(props: Props) {
   const { sections, items, recordings, readOnly } = props;
   const free = recordings.filter((r) => r.section === null);
@@ -84,53 +109,61 @@ export function SectionBoard(props: Props) {
             <FailedCard reason={r.error_message} onRetry={() => props.onRetry(r.id)} />
           </ul>
         ))}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {sections.map((s) => {
-          const sectionItems = items.filter((i) => i.section_key === s.key);
-          const recs = recordings.filter((r) => r.section === s.key);
-          return (
-            <section key={s.key} className="flex flex-col rounded-section bg-surface p-5">
-              <h2 className="mb-1 flex items-baseline justify-between text-title font-bold">
-                {s.label}
-                <span className="text-small font-semibold text-ink-muted tabular-nums">{sectionItems.length}</span>
-              </h2>
-              <ul className="divide-y divide-line">
-                {sectionItems.map((item) => (
-                  <ItemCard
-                    key={item.id}
-                    item={item}
-                    sections={sections}
-                    readOnly={readOnly}
-                    onEdit={props.onEdit}
-                    onMove={props.onMove}
-                    onDelete={props.onDelete}
-                    onAcknowledge={props.onAcknowledge}
-                    onComplete={props.onComplete}
-                    onShowTranscript={props.onShowTranscript}
-                  />
-                ))}
-                {recs.filter(isInProgress).map((r) => (
-                  <PendingCard key={r.id} status={r.status} />
-                ))}
-                {recs
-                  .filter((r) => r.status === "FAILED")
-                  .map((r) => (
-                    <FailedCard
-                      key={r.id}
-                      reason={r.error_message}
-                      onRetry={() => props.onRetry(r.id)}
+      <BoardDnd sections={sections} items={items} onMove={props.onMove}>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {sections.map((s) => {
+            const sectionItems = items.filter((i) => i.section_key === s.key);
+            const recs = recordings.filter((r) => r.section === s.key);
+            return (
+              <Column
+                key={s.key}
+                sectionKey={s.key}
+                items={sectionItems}
+                footer={
+                  !readOnly && (
+                    <div className="mt-3">
+                      <AddItem onAdd={(content) => props.onAdd(s.key, content)} />
+                    </div>
+                  )
+                }
+              >
+                <h2 className="mb-1 flex items-baseline justify-between text-title font-bold">
+                  {s.label}
+                  <span className="text-small font-semibold text-ink-muted tabular-nums">
+                    {sectionItems.length}
+                  </span>
+                </h2>
+                <ul className="divide-y divide-line">
+                  {sectionItems.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      item={item}
+                      readOnly={readOnly}
+                      onEdit={props.onEdit}
+                      onDelete={props.onDelete}
+                      onAcknowledge={props.onAcknowledge}
+                      onComplete={props.onComplete}
+                      onShowTranscript={props.onShowTranscript}
                     />
                   ))}
-              </ul>
-              {!readOnly && (
-                <div className="mt-3">
-                  <AddItem onAdd={(content) => props.onAdd(s.key, content)} />
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+                  {recs.filter(isInProgress).map((r) => (
+                    <PendingCard key={r.id} status={r.status} />
+                  ))}
+                  {recs
+                    .filter((r) => r.status === "FAILED")
+                    .map((r) => (
+                      <FailedCard
+                        key={r.id}
+                        reason={r.error_message}
+                        onRetry={() => props.onRetry(r.id)}
+                      />
+                    ))}
+                </ul>
+              </Column>
+            );
+          })}
+        </div>
+      </BoardDnd>
     </div>
   );
 }

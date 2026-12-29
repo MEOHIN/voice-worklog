@@ -6,12 +6,6 @@ export function todayLocal(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-// 서버의 현지 시각(시간대 표시 없음) → 12월 22일 (화) 18:34
-export function formatKoreanDateTime(iso: string): string {
-  const [date, time] = iso.split("T");
-  return `${formatKoreanDate(date)} ${time.slice(0, 5)}`;
-}
-
 export function formatKoreanDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const day = "일월화수목금토"[new Date(y, m - 1, d).getDay()];
