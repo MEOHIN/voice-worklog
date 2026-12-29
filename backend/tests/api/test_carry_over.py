@@ -102,3 +102,28 @@ def test_reordered_items_carry_over_in_that_order(client: TestClient, go_to) -> 
     saved = client.patch(f"/api/journals/{FRI}/items", json={"ops": [op]}).json()
     assert [i["content"] for i in saved["items"]] == ["둘", "하나"]
     assert [i["content"] for i in go_to(MON)["items"]] == ["둘", "하나"]
+
+
+def test_saying_carried_work_does_not_duplicate_it(client: TestClient, go_to) -> None:
+    go_to(FRI)
+    add(client, FRI, "today_todo", "로그인 API 버그")
+    add(client, FRI, "in_progress", "회원가입 화면")
+    go_to(MON)
+    audio = ("rec.webm", b"fake-audio-bytes", "audio/webm")
+    rid = client.post(f"/api/journals/{MON}/recordings", files={"file": audio}).json()[
+        "recording_id"
+    ]
+    expected = {
+        ("today_done", "로그인 API 버그", "CARRIED_OVER"),
+        ("in_progress", "회원가입 화면", "CARRIED_OVER"),
+        ("today_todo", "오후에는 코드 리뷰를 할 예정이에요", "AI"),
+        ("tomorrow_todo", "내일은 테스트 코드를 쓸 거예요", "AI"),
+    }
+    journal = go_to(MON)
+    assert contents(journal) == expected and len(journal["items"]) == 4
+    done = next(i for i in journal["items"] if i["section_key"] == "today_done")
+    assert done["completed_at"] and done["evidence_status"] == "VERIFIED"
+    assert done["recording_id"] == rid
+
+    client.post(f"/api/recordings/{rid}/reclassify")  # 다시 정리해도 늘지 않는다
+    assert contents(go_to(MON)) == expected and len(go_to(MON)["items"]) == 4

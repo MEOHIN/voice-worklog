@@ -6,7 +6,7 @@
 
 import re
 
-from worklog.journal.domain.ports import ClassifiedItem
+from worklog.journal.domain.ports import CarriedItem, ClassifiedItem
 from worklog.template.domain.form_template import FormTemplate
 
 # 자유 녹음일 때 쓰는 단순 규칙 (앞에 있는 것이 우선)
@@ -32,7 +32,11 @@ def _guess_section(sentence: str, allowed: list[str]) -> str:
 
 class FakeJournalClassifier:
     def classify(
-        self, transcript: str, template: FormTemplate, target_section: str | None
+        self,
+        transcript: str,
+        template: FormTemplate,
+        target_section: str | None,
+        carried: list[CarriedItem],
     ) -> list[ClassifiedItem]:
         allowed = template.section_keys()
         items = []
@@ -43,6 +47,7 @@ class FakeJournalClassifier:
                     section_key=section,
                     content=sentence.rstrip(".!? "),
                     evidence_quote=sentence,
+                    same_as=next((c.id for c in carried if c.content in sentence), None),
                 )
             )
         return items

@@ -124,10 +124,10 @@ tr.l4 td{color:#3b424a;font-size:13.5px}
 <tr class="l2"><td class="code">4.1</td><td class="name"><span class="g">├─</span> 분류 요청</td><td>Claude Opus 5.5 구조화 출력</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">4.1.1</td><td class="name"><span class="g">│ ├─</span> JournalClassifier 포트</td><td>도메인 인터페이스</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">4.1.2</td><td class="name"><span class="g">│ ├─</span> Claude 어댑터</td><td><code>claude-opus-5-5</code>, output_config.format</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr class="l4"><td class="code">4.1.2.1</td><td class="name"><span class="g">│ │ ├─</span> 요청 구성</td><td>시스템 프롬프트 + 양식 설명 + 전사본, effort 설정값. 칸 지정 녹음이면 section enum을 그 칸으로 제한</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr class="l4"><td class="code">4.1.2.1</td><td class="name"><span class="g">│ │ ├─</span> 요청 구성</td><td>시스템 프롬프트 + 양식 설명 + 이월 항목 + 전사본, effort 설정값. 칸 지정 녹음이면 section enum을 그 칸으로 제한</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l4"><td class="code">4.1.2.2</td><td class="name"><span class="g">│ │ ├─</span> 응답 처리</td><td>stop_reason 확인(refusal·max_tokens), JSON 파싱·검증</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l4"><td class="code">4.1.2.3</td><td class="name"><span class="g">│ │ └─</span> 실패 처리</td><td>SDK 재시도, 서버측 fallback, 오류 코드</td><td><span class="tag mvp">MVP</span></td></tr>
-<tr class="l3"><td class="code">4.1.3</td><td class="name"><span class="g">│ ├─</span> 프롬프트 관리</td><td>prompts/classify.v1.md, 버전 기록</td><td><span class="tag mvp">MVP</span></td></tr>
+<tr class="l3"><td class="code">4.1.3</td><td class="name"><span class="g">│ ├─</span> 프롬프트 관리</td><td>prompts/classify.v2.md, 버전 기록</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">4.1.4</td><td class="name"><span class="g">│ └─</span> Fake 어댑터</td><td>정해진 항목 반환(테스트용)</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l2"><td class="code">4.2</td><td class="name"><span class="g">├─</span> 근거 검증</td><td>말하지 않은 내용은 넣지 않음 — 코드로 보장</td><td><span class="tag mvp">MVP</span></td></tr>
 <tr class="l3"><td class="code">4.2.1</td><td class="name"><span class="g">│ ├─</span> 텍스트 정규화</td><td>NFC·공백·문장부호, 원문 위치 매핑</td><td><span class="tag mvp">MVP</span></td></tr>

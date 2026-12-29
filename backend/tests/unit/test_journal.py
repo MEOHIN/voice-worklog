@@ -63,6 +63,44 @@ def test_move_places_item_before_target_or_at_end() -> None:
     assert order("today_todo") == "4231"
 
 
+HEARD = Evidence("말한 문장", EvidenceStatus.VERIFIED, 100)
+
+
+@pytest.mark.parametrize(
+    ("before", "said", "after"),
+    [
+        ("today_todo", "today_todo", "today_todo"),
+        ("today_todo", "in_progress", "in_progress"),
+        ("today_todo", "today_done", "today_done"),
+        ("today_todo", "tomorrow_todo", "tomorrow_todo"),
+        ("in_progress", "today_done", "today_done"),
+        ("in_progress", "tomorrow_todo", "in_progress"),
+    ],
+)
+def test_saying_carried_work_again_moves_it(before: str, said: str, after: str) -> None:
+    j = make_journal()
+    item = j.add_carried_item(before, "검색 기능", from_item_id=1)
+    item.id = 10
+    assert j.merge_into_carried(10, said, HEARD, recording_id=1)
+    assert j.items == [item] and item.section_key == after and item.evidence is HEARD
+    assert bool(item.completed_at) == (after == "today_done")
+
+
+def test_carried_item_is_not_touched_without_evidence_or_after_done() -> None:
+    j = make_journal()
+    j.add_carried_item("today_todo", "검색 기능", from_item_id=1).id = 10
+    j.add_user_item("today_todo", "직접 쓴 일").id = 11
+    assert not j.merge_into_carried(10, "today_done", NO_EVIDENCE, recording_id=1)
+    assert not j.merge_into_carried(11, "today_done", HEARD, recording_id=1)
+    assert not j.merge_into_carried(99, "today_done", HEARD, recording_id=1)  # 그 사이 지운 항목
+    assert [i.section_key for i in j.items] == ["today_todo", "today_todo"]
+
+    assert j.merge_into_carried(10, "today_done", HEARD, recording_id=1)
+    assert not j.merge_into_carried(10, "in_progress", HEARD, recording_id=2)
+    assert j.merge_into_carried(10, "in_progress", HEARD, recording_id=1)  # 같은 녹음을 다시 정리
+    assert j.items[0].section_key == "in_progress" and j.items[0].completed_at is None
+
+
 def test_unknown_section_is_rejected() -> None:
     with pytest.raises(UnknownSection):
         make_journal().add_user_item("lunch_menu", "김밥")
@@ -91,6 +129,6 @@ def test_fake_classifier_respects_target_section() -> None:
     import json
 
     template = FormTemplate.from_definition(json.loads(DEFAULT_SEED.read_text(encoding="utf-8")))
-    items = FakeJournalClassifier().classify("하나. 둘.", template, "tomorrow_todo")
+    items = FakeJournalClassifier().classify("하나. 둘.", template, "tomorrow_todo", [])
     assert [i.section_key for i in items] == ["tomorrow_todo", "tomorrow_todo"]
     assert items[0].evidence_quote == "하나."

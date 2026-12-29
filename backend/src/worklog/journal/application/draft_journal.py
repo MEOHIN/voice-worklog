@@ -12,7 +12,8 @@ import structlog
 from sqlalchemy.orm import Session
 
 from worklog.journal.domain.evidence_verifier import verify_evidence
-from worklog.journal.domain.ports import JournalClassifier
+from worklog.journal.domain.journal import ItemSource
+from worklog.journal.domain.ports import CarriedItem, JournalClassifier
 from worklog.journal.infrastructure.repository import JournalRepository
 from worklog.template.infrastructure.repository import TemplateRepository
 from worklog.transcription.domain.ports import AudioStorage, SpeechToText
@@ -87,8 +88,13 @@ def _run(
 
     # 2) 칸별로 나누기
     _set_status(s, rec, RecordingStatus.CLASSIFYING)
+    carried = [
+        CarriedItem(i.id, i.section_key, i.content)
+        for i in journal_repo.get(rec.journal_id).items
+        if i.source is ItemSource.CARRIED_OVER and i.id is not None
+    ]
     items = (
-        classifier.classify(transcript.text, template, rec.target_section)
+        classifier.classify(transcript.text, template, rec.target_section, carried)
         if transcript.text.strip()  # 말소리가 없으면 부르지 않는다
         else []
     )
@@ -97,8 +103,16 @@ def _run(
     # 3) 근거를 검증해 일지에 바로 저장 (근거가 없어도 넣고 경고만 붙인다)
     journal = journal_repo.get(rec.journal_id)
     journal.discard_ai_items(rec.id)  # 다시 정리할 때만 지울 항목이 있다
+    merged: set[int] = set()  # 이월 항목 하나에는 한 번만 합친다
     for it in items:
         evidence = verify_evidence(it.evidence_quote, transcript.text)
+        if (
+            it.same_as is not None
+            and it.same_as not in merged
+            and journal.merge_into_carried(it.same_as, it.section_key, evidence, rec.id)
+        ):
+            merged.add(it.same_as)
+            continue
         journal.add_ai_item(it.section_key, it.content, evidence, rec.id)
     journal_repo.save(journal)
     rec.status = RecordingStatus.DONE.value

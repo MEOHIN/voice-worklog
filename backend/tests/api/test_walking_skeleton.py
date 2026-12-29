@@ -126,7 +126,7 @@ def test_item_without_evidence_is_kept_with_warning_until_acknowledged(
     client: TestClient, container: Container
 ) -> None:
     class InventingClassifier:
-        def classify(self, transcript, template, target_section):
+        def classify(self, *args):
             return [
                 ClassifiedItem("today_done", "버그 수정", "오늘은 로그인 API 버그를 고쳤어요."),
                 ClassifiedItem("today_done", "배포 완료", "배포까지 모두 끝냈습니다."),

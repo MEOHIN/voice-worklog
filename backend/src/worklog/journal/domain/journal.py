@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
 
-from worklog.journal.domain.evidence import Evidence
+from worklog.journal.domain.evidence import Evidence, EvidenceStatus
 from worklog.shared.domain.errors import DomainError, NotFound
 
 COMPLETABLE = ("today_todo", "in_progress")
@@ -84,6 +84,29 @@ class Journal:
         )
         self.items.append(item)
         return item
+
+    def merge_into_carried(
+        self, item_id: int, section_key: str, evidence: Evidence, recording_id: int
+    ) -> bool:
+        """이월된 일을 다시 말했으면 새로 만들지 않고 그 항목을 옮긴다. 합칠 수 없으면 False."""
+        item = next(
+            (i for i in self.items if i.id == item_id and i.source is ItemSource.CARRIED_OVER), None
+        )
+        # 근거 없이 사용자의 할 일을 옮기거나 완료하지 않는다
+        if item is None or evidence.status is EvidenceStatus.NOT_FOUND:
+            return False
+        if item.section_key == TODAY_DONE != section_key and item.recording_id != recording_id:
+            return False  # 이미 끝낸 일은 되돌리지 않는다. 같은 녹음을 다시 정리할 때만 바로잡는다
+        # 진행 중인 일을 오늘·내일 하겠다고 말해도 진행 중이다
+        stays = item.section_key == "in_progress" and section_key in ("today_todo", "tomorrow_todo")
+        if section_key == TODAY_DONE and item.section_key in COMPLETABLE:
+            self.complete_item(item_id)
+        elif section_key != item.section_key and not stays:
+            self.move_item(item_id, section_key)
+        item.evidence = evidence
+        item.evidence_acknowledged = False
+        item.recording_id = recording_id
+        return True
 
     def discard_ai_items(self, recording_id: int) -> None:
         """다시 정리하기 전에 그 녹음의 AI 항목을 비운다. 사용자가 고친 항목은 남긴다."""
