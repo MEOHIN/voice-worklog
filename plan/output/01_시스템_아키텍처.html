@@ -307,7 +307,8 @@ svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
 <tr><td>평가(실험)</td><td>STT 정확도(CER), 분류 정확도, 근거 일치율 (Citations 비교는 2단계)</td><td>녹음 샘플 5개 + 정답 라벨 → 스크립트로 측정, 리포트 저장</td></tr>
 </table>
 <p><b>로그:</b> structlog JSON 한 줄 로그를 표준 오류로 출력(폰용 서버는 <code>data/logs/</code>에 파일로 남음). 필드: <code>ts, level, event, request_id, recording_id, journal_id, duration_ms, error_code</code>. 말한 내용과 검색어는 남기지 않음. 오류 재현 절차는 <code>docs/troubleshooting.md</code>에 사례별로 기록.</p>
-<p><b>CI</b> (<code>.github/workflows/ci.yml</code>): main push·PR마다 백엔드는 <code>ruff</code> → <code>pytest</code>(실제 Chromium PDF 포함) → API 명세 일치, 프론트엔드는 API 타입 일치 → <code>eslint</code> → <code>tsc</code> → <code>next build</code>. 가짜 STT·LLM만 써서 API 키가 없다. <code>lint-imports</code>(계층 규칙)는 하지 않음. 배포 자동화는 검토 중.</p>
+<p><b>CI</b> (<code>.github/workflows/ci.yml</code>): main push·PR마다 백엔드는 <code>ruff</code> → <code>pytest</code>(실제 Chromium PDF 포함) → API 명세 일치, 프론트엔드는 API 타입 일치 → <code>eslint</code> → <code>tsc</code> → <code>next build</code>. 가짜 STT·LLM만 써서 API 키가 없다. <code>lint-imports</code>(계층 규칙)는 하지 않음. </p>
+<p><b>배포</b> (<code>scripts/deploy.ps1</code>): PC가 2분마다 main을 확인해 CI를 통과한 커밋만 별도 폴더에 준비하고, 처리 중인 녹음이 없을 때 바꿔 켠다. 응답이 없으면 이전 버전과 백업한 DB로 되돌린다. GitHub가 PC에서 직접 실행하는 self-hosted runner는 공개 저장소에서 남의 코드가 실행될 수 있어 쓰지 않음.</p>
 </section>
 
 <section id="future">

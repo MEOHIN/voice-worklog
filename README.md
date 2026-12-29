@@ -27,7 +27,7 @@ cd frontend
 npm install
 npm run dev
 ```
-브라우저에서 http://localhost:3000 을 열고, 칸을 고른 뒤 ● 녹음 → ■ 정지하면 그 칸에 항목이 채워집니다. 항목을 눌러 바로 고칠 수 있습니다(자동 저장).
+브라우저에서 http://localhost:3000 을 열고, 녹음 → 정지하면 내용에 맞는 칸에 항목이 채워집니다. 항목을 눌러 바로 고칠 수 있습니다(자동 저장).
 
 처음에는 API 키 없이 동작하는 **Fake 어댑터**를 씁니다. 무엇을 말하든 정해 둔 문장이 받아 적힌 것으로 처리됩니다.
 
@@ -37,18 +37,25 @@ npm run dev
 
 앱과 데이터는 PC에 두고, 폰은 [Tailscale](https://tailscale.com/) 사설망으로 접속합니다. PC가 켜져 있어야 합니다. 폰용 서버는 개발 서버(3000·8000)와 따로 3100·8100에서 돕니다.
 
-1. `backend/.env`의 `PHONE_LOGIN`에 내 Tailscale 로그인 이메일을 넣습니다. 이 계정만 일지를 볼 수 있습니다.
-2. `frontend/.env.production.local`에 `NEXT_PUBLIC_API_BASE_URL=`(빈 값)을 넣고 `npm run build`를 실행합니다.
-3. `scripts/start-server.ps1`을 실행합니다. 서버가 꺼지면 다시 켭니다. 시작프로그램에 바로 가기를 넣으면 로그인할 때 자동으로 켜집니다.
-4. PC에서 한 번만 실행합니다.
+1. `backend/.env`의 `PHONE_LOGIN`에 내 Tailscale 로그인 이메일을 넣습니다. 이 계정만 일지를 볼 수 있습니다. `DEPLOY_REPO`에는 이 저장소를 포크한 **내 저장소**(`계정/이름`)를 넣습니다. 그 저장소의 `main`이 이 PC에서 자동으로 실행되므로 남의 저장소는 적지 않습니다.
+2. `scripts/start-server.ps1`을 실행합니다. 처음에는 GitHub에서 받아 빌드하느라 몇 분 걸립니다. 서버가 꺼지면 다시 켭니다. 시작프로그램에 바로 가기를 넣으면 로그인할 때 자동으로 켜집니다.
+3. PC에서 한 번만 실행합니다.
    ```
    tailscale set --unattended
    tailscale serve --bg http://127.0.0.1:3100
    tailscale serve --bg --set-path /api http://127.0.0.1:8100/api
    ```
-5. 폰에 Tailscale을 설치해 같은 계정으로 로그인하고, `tailscale serve status`에 나온 https 주소를 엽니다.
+4. 폰에 Tailscale을 설치해 같은 계정으로 로그인하고, `tailscale serve status`에 나온 https 주소를 엽니다.
 
-코드를 고친 뒤에는 다시 빌드하고 폰용 서버를 다시 켜야 반영됩니다.
+### 자동 배포
+
+폰용 서버는 이 폴더가 아니라 옆의 `voice-worklog-live` 폴더에서 돌고, 일지와 `.env`만 이 폴더의 것을 씁니다. 2분마다 `main`을 확인해 이렇게 반영합니다.
+
+1. CI를 통과한 새 커밋만 별도 폴더에 받아 빌드합니다. 그동안 쓰던 서버는 계속 돕니다. 문서만 바뀐 커밋은 건너뜁니다.
+2. 처리 중인 녹음이 없을 때 서버를 바꿔 켭니다. DB 구조가 바뀌면 먼저 `data/backups`에 백업합니다.
+3. 새 버전이 응답하지 않으면 이전 버전과 백업한 DB로 되돌립니다.
+
+기록은 `data/logs/deploy.log`, 빌드 출력은 `data/logs/deploy-steps.log`에 남습니다. 반영에 실패한 커밋은 다시 시도하지 않습니다. 다시 하려면 `voice-worklog-live/failed.txt`를 지웁니다.
 
 일지에서 **PDF 받기**를 누르면 A4 PDF로 저장합니다. 머리말에 작성자를 넣으려면 `backend/.env`에 `AUTHOR_NAME`을 적습니다. 한글 글꼴은 PC에 설치된 것을 씁니다.
 

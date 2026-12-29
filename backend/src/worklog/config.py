@@ -1,5 +1,6 @@
 """앱 설정. 값은 환경 변수나 backend/.env에서 읽는다 (pydantic-settings)."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,7 +13,10 @@ REPO_DIR = BACKEND_DIR.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    # 배포한 버전은 다른 폴더에서 돌므로 ENV_FILE로 .env의 위치를 받는다
+    model_config = SettingsConfigDict(
+        env_file=os.environ.get("ENV_FILE", BACKEND_DIR / ".env"), extra="ignore"
+    )
 
     data_dir: Path = REPO_DIR / "data"
     database_url: str = ""  # 비워 두면 data_dir/worklog.db
