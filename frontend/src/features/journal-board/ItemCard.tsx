@@ -2,7 +2,7 @@
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useState } from "react";
-import { badge as badgeShape, button, field, Icon } from "@/components/ui";
+import { badge as badgeShape, field, Icon, iconButton } from "@/components/ui";
 import { DropLine } from "./DropLine";
 import type { Item } from "@/lib/api-client";
 
@@ -61,9 +61,22 @@ export function ItemCard({
         setNodeRef(node);
         setDropRef(node);
       }}
-      className={`group relative flex animate-appear gap-2 py-3 ${isDragging ? "opacity-30" : ""}`}
+      className={`group relative flex animate-appear py-3 ${isDragging ? "opacity-30" : ""}`}
     >
       {isOver && <DropLine />}
+      {!readOnly && COMPLETABLE.includes(item.section_key) && (
+        <button
+          type="button"
+          aria-label="완료"
+          title="완료"
+          className={`${iconButton} group/done mr-1 -ml-2`}
+          onClick={() => onComplete(item.id)}
+        >
+          <span className="flex size-6 items-center justify-center rounded-full border-[1.5px] border-ink-muted transition-colors group-hover/done:border-brand group-hover/done:bg-brand group-hover/done:text-white">
+            <Icon name="check" />
+          </span>
+        </button>
+      )}
       <div className="min-w-0 flex-1">
         {editing ? (
           <textarea
@@ -126,27 +139,18 @@ export function ItemCard({
             )}
           </div>
         )}
-        {!readOnly && (
-          <div className="mt-2 -ml-3 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 focus-within:opacity-100">
-            {COMPLETABLE.includes(item.section_key) && (
-              <button
-                type="button"
-                className={button("ghost", "s")}
-                onClick={() => onComplete(item.id)}
-              >
-                완료
-              </button>
-            )}
-            <button
-              type="button"
-              className="press hit h-8 shrink-0 rounded-btn-s px-3 text-small font-semibold text-ink-sub transition-colors hover:bg-danger-weak hover:text-danger-strong"
-              onClick={() => onDelete(item.id)}
-            >
-              삭제
-            </button>
-          </div>
-        )}
       </div>
+      {!readOnly && (
+        <button
+          type="button"
+          aria-label="삭제"
+          title="삭제"
+          className={`${iconButton} opacity-0 group-hover:opacity-100 hover:bg-danger-weak hover:text-danger-strong focus-visible:opacity-100 pointer-coarse:opacity-100`}
+          onClick={() => onDelete(item.id)}
+        >
+          <Icon name="trash" size={20} />
+        </button>
+      )}
       {!readOnly && (
         <button
           type="button"
@@ -155,7 +159,7 @@ export function ItemCard({
           {...listeners}
           aria-label="끌어서 옮기기"
           title="끌어서 옮기기"
-          className="-mt-2 -mr-3 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-btn-m text-ink-muted transition-colors hover:bg-fill hover:text-ink"
+          className={`${iconButton} -mr-2 cursor-grab touch-none hover:bg-fill hover:text-ink`}
         >
           <Icon name="grip" size={20} />
         </button>

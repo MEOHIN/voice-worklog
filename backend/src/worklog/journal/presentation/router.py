@@ -55,6 +55,19 @@ FAILURE_MESSAGES = {
 }
 
 
+# 바로 정지해 소리 없이 머리말만 남은 파일의 크기. 1초 녹음도 이보다 훨씬 크다
+EMPTY_AUDIO_BYTES = 1000
+
+
+def _is_empty_audio(r: RecordingRow) -> bool:
+    """받아 적기 서비스가 거절한 빈 녹음. 다시 시도해도 되지 않으므로 화면에 내보내지 않는다."""
+    return (
+        r.status == RecordingStatus.FAILED.value
+        and r.error_code == "BadRequestError"
+        and r.size_bytes < EMPTY_AUDIO_BYTES
+    )
+
+
 def _recordings(session: Session, journal_id: int) -> list[RecordingOut]:
     rows = session.scalars(
         select(RecordingRow).where(RecordingRow.journal_id == journal_id).order_by(RecordingRow.id)
@@ -67,6 +80,7 @@ def _recordings(session: Session, journal_id: int) -> list[RecordingOut]:
             error_message=FAILURE_MESSAGES.get(r.error_code or ""),
         )
         for r in rows
+        if not _is_empty_audio(r)
     ]
 
 

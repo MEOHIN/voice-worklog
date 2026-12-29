@@ -27,9 +27,14 @@ export const field =
 export const badge =
   "inline-flex h-[22px] items-center gap-1 rounded-badge px-1.5 text-caption whitespace-nowrap";
 
+// 항목 줄의 아이콘 단추. 44px로 누르기 쉽게 하되 위아래 여백은 줄 높이를 늘리지 않는다
+export const iconButton =
+  "-my-2.5 flex h-11 w-9 shrink-0 items-center justify-center rounded-btn-m text-ink-muted transition-colors";
+
 const ICON = {
   mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21",
   stop: "M8 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z",
+  trash: "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5",
   check: "m5 12.5 4.5 4.5L19 7.5",
   alert: "M12 8v5M12 16.5v.01M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z",
   left: "m14.5 6-6 6 6 6",

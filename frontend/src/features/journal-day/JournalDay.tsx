@@ -14,6 +14,9 @@ import { LastDone } from "./LastDone";
 import { TranscriptPanel } from "@/features/transcript/TranscriptPanel";
 import { isInProgress, useJournalPolling } from "@/features/processing-status/useJournalPolling";
 
+const NOTE_MS = 10_000; // 할 일이 없는 안내는 이만큼 보여 주고 저절로 닫는다
+const quote = (s: string) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
+
 // shortcut: 화면에만 들고 있어 탭을 닫으면 사라진다. 자주 잃으면 IndexedDB에 저장한다
 type Unsent = { audio: Blob; date: string };
 
@@ -24,7 +27,7 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   const date = journal?.date ?? null; // 브라우저의 현지 날짜로 연 일지의 날짜
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<{ itemId: number; recordingId: number } | null>(null);
-  const [nothingFound, setNothingFound] = useState(false);
+  const [note, setNote] = useState<{ text: string } | null>(null);
   const [unsent, setUnsent] = useState<Unsent[]>([]);
   const saving = useRef<Promise<void>>(Promise.resolve());
 
@@ -51,6 +54,12 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   }, [pastDate]);
 
   useEffect(() => {
+    if (!note) return;
+    const timer = window.setTimeout(() => setNote(null), NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [note]);
+
+  useEffect(() => {
     if (pastDate) return;
     // 폰은 탭을 며칠씩 열어 둔다. 돌아왔을 때 날짜가 바뀌었으면 오늘 일지를 연다
     const onVisible = () => {
@@ -69,11 +78,21 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
           r.status === "DONE" &&
           journal?.recordings.some((before) => before.id === r.id && isInProgress(before)),
       );
-      void reload(date).then((next) => {
-        if (next && finished.length > 0)
-          setNothingFound(
-            finished.some((r) => !next.items.some((item) => item.recording_id === r.id)),
-          );
+      void reload(date).then(async (next) => {
+        const empty = finished.find((r) => !next?.items.some((i) => i.recording_id === r.id));
+        if (!next || !empty) return;
+        const heard = await api.getTranscript(empty.id).then(
+          (t) => t.text.trim(),
+          () => null,
+        );
+        setNote({
+          text:
+            heard === null
+              ? "정리할 내용을 찾지 못했어요."
+              : heard
+                ? `업무로 보이지 않아 넣지 않았어요. 필요하면 직접 추가해 주세요. 들은 말: “${quote(heard)}”`
+                : "말소리가 들리지 않았어요. 마이크를 확인하고 다시 녹음해 주세요.",
+        });
       });
     },
     [date, journal, reload],
@@ -107,8 +126,9 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
   }, []);
 
   const onRecorded = useCallback(
-    (audio: Blob) => {
-      if (date) void send({ audio, date });
+    (audio: Blob | null) => {
+      if (!audio) setNote({ text: "녹음 시간이 짧아요. 1초 넘게 말한 뒤 정지해 주세요." });
+      else if (date) void send({ audio, date });
     },
     [date, send],
   );
@@ -123,7 +143,10 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
     if (!date) return;
     saving.current = api
       .patchItems(date, ops) // 바로 저장(자동 저장)
-      .then(setJournal)
+      .then((next) => {
+        setJournal(next);
+        setError(null);
+      })
       .catch((e) => {
         show(e);
         void reload(date);
@@ -218,16 +241,6 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
         </Notice>
       )}
 
-      {nothingFound && (
-        <Notice
-          tone="warning"
-          role="status"
-          action={{ label: "닫기", onClick: () => setNothingFound(false) }}
-        >
-          정리할 내용을 찾지 못했어요. 다시 말하거나 직접 추가해 주세요.
-        </Notice>
-      )}
-
       {unsent.length > 0 && (
         <Notice tone="warning" role="alert" action={{ label: "다시 보내기", onClick: resend }}>
           보내지 못한 녹음 {unsent.length}개가 있어요. 이 화면을 닫으면 사라져요.
@@ -237,7 +250,21 @@ export function JournalDay({ pastDate, readOnly = false }: Props) {
       {journal ? (
         <>
           {!pastDate && <LastDone journal={journal} />}
-          {!pastDate && <RecorderBar onRecorded={onRecorded} />}
+          {(!pastDate || note) && (
+            // 상단바(57px) 바로 아래에 붙어, 어디까지 내려도 녹음하고 안내를 볼 수 있다
+            <div className="sticky top-[57px] z-10 -mx-4 space-y-2 bg-canvas px-4 py-2 sm:-mx-6 sm:px-6">
+              {!pastDate && <RecorderBar onStart={() => setNote(null)} onRecorded={onRecorded} />}
+              {note && (
+                <Notice
+                  tone="warning"
+                  role="status"
+                  action={{ label: "닫기", onClick: () => setNote(null) }}
+                >
+                  {note.text}
+                </Notice>
+              )}
+            </div>
+          )}
           <SectionBoard
             sections={journal.sections}
             items={journal.items}

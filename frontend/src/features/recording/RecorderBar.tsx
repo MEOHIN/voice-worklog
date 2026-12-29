@@ -4,7 +4,8 @@ import { button, Icon } from "@/components/ui";
 import { useRecorder } from "./useRecorder";
 
 type Props = {
-  onRecorded: (audio: Blob) => void;
+  onStart: () => void;
+  onRecorded: (audio: Blob | null) => void; // 너무 짧으면 null
   disabled?: boolean;
 };
 
@@ -12,7 +13,7 @@ function mmss(s: number) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function RecorderBar({ onRecorded, disabled }: Props) {
+export function RecorderBar({ onStart, onRecorded, disabled }: Props) {
   const { recording, seconds, error, start, stop } = useRecorder(onRecorded);
 
   return (
@@ -26,7 +27,10 @@ export function RecorderBar({ onRecorded, disabled }: Props) {
         ) : (
           <button
             type="button"
-            onClick={start}
+            onClick={() => {
+              onStart();
+              void start();
+            }}
             disabled={disabled}
             className={`${button("primary", "xl")} max-sm:flex-1`}
           >

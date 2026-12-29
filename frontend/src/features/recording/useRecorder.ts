@@ -1,8 +1,9 @@
 "use client";
 
-// 브라우저 녹음 훅 (MediaRecorder). 정지하면 녹음 파일(Blob)을 onStop으로 넘긴다.
+// 브라우저 녹음 훅 (MediaRecorder). 정지하면 녹음 파일(Blob)을 onStop으로 넘긴다. 너무 짧으면 null.
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const MIN_MS = 1000; // 이보다 짧으면 말이 담기지 않아 보내지 않는다
 const MAX_SECONDS = 15 * 60; // 최대 15분 자동 정지
 
 function pickMimeType(): string {
@@ -10,7 +11,7 @@ function pickMimeType(): string {
   return candidates.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
 }
 
-export function useRecorder(onStop: (audio: Blob) => void) {
+export function useRecorder(onStop: (audio: Blob | null) => void) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -50,10 +51,11 @@ export function useRecorder(onStop: (audio: Blob) => void) {
       if (timerRef.current) window.clearInterval(timerRef.current);
       setRecording(false);
       const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-      if (blob.size > 0) onStopRef.current(blob);
+      onStopRef.current(performance.now() - startedAt < MIN_MS || blob.size === 0 ? null : blob);
     };
     recorderRef.current = recorder;
     recorder.start();
+    const startedAt = performance.now();
     setSeconds(0);
     setRecording(true);
     timerRef.current = window.setInterval(() => {

@@ -100,3 +100,21 @@ def test_background_work_shares_request_id_and_logs_no_content(client: TestClien
     assert done["request_id"] == post["request_id"] and done["recording_id"]
     text = json.dumps(logs(), ensure_ascii=False)
     assert "비밀검색어" not in text and "로그인 API" not in text
+
+
+def test_rejected_empty_audio_is_hidden_but_other_rejections_stay(
+    client: TestClient, container: Container
+) -> None:
+    class BadRequestError(Exception):
+        pass
+
+    class Rejecting:
+        def transcribe(self, *args):
+            raise BadRequestError
+
+    container.stt = Rejecting()
+    upload(client)
+    assert client.get(f"/api/journals/{D}").json()["recordings"] == []
+    long = {"file": ("rec.webm", b"x" * 5000, "audio/webm")}
+    client.post(f"/api/journals/{D}/recordings", files=long)
+    assert recording(client)["status"] == "FAILED"  # 말이 담겼을 수 있으니 다시 시도하게 둔다

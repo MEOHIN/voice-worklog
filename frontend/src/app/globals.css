@@ -115,6 +115,7 @@
 @layer base {
   html {
     color-scheme: light;
+    scroll-padding-top: 140px; /* 키보드로 옮겨 간 곳이 고정된 상단바·녹음 버튼에 가리지 않게 */
     accent-color: var(--color-brand);
   }
   body {

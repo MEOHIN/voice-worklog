@@ -69,12 +69,7 @@ function AddItem({ onAdd }: { onAdd: (content: string) => void }) {
   );
 }
 
-function Column(props: {
-  sectionKey: string;
-  items: Item[];
-  children: ReactNode;
-  footer: ReactNode;
-}) {
+function Column(props: { sectionKey: string; items: Item[]; children: ReactNode }) {
   const { setNodeRef, isOver, over } = useDroppable({ id: props.sectionKey });
   const active = isOver || props.items.some((i) => i.id === over?.id);
   return (
@@ -86,7 +81,6 @@ function Column(props: {
     >
       {props.children}
       <div className="relative">{isOver && <DropLine />}</div>
-      {props.footer}
     </section>
   );
 }
@@ -115,24 +109,18 @@ export function SectionBoard(props: Props) {
             const sectionItems = items.filter((i) => i.section_key === s.key);
             const recs = recordings.filter((r) => r.section === s.key);
             return (
-              <Column
-                key={s.key}
-                sectionKey={s.key}
-                items={sectionItems}
-                footer={
-                  !readOnly && (
-                    <div className="mt-3">
-                      <AddItem onAdd={(content) => props.onAdd(s.key, content)} />
-                    </div>
-                  )
-                }
-              >
+              <Column key={s.key} sectionKey={s.key} items={sectionItems}>
                 <h2 className="mb-1 flex items-baseline justify-between text-title font-bold">
                   {s.label}
                   <span className="text-small font-semibold text-ink-muted tabular-nums">
                     {sectionItems.length}
                   </span>
                 </h2>
+                {!readOnly && (
+                  <div className="mt-2 mb-1">
+                    <AddItem onAdd={(content) => props.onAdd(s.key, content)} />
+                  </div>
+                )}
                 <ul className="divide-y divide-line">
                   {sectionItems.map((item) => (
                     <ItemCard
